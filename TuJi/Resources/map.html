@@ -142,7 +142,8 @@
             margin: -23px 0 0 -23px;
             border-radius: 50%;
             background: rgba(242, 92, 61, 0.24);
-            animation: tujiPulse 2.2s ease-out infinite;
+            opacity: 0.32;
+            transform: scale(0.82);
         }
 
         .tuji-pin {
@@ -182,13 +183,7 @@
             to { transform: rotate(360deg); }
         }
 
-        @keyframes tujiPulse {
-            0% { transform: scale(0.55); opacity: 0.75; }
-            75%, 100% { transform: scale(1.35); opacity: 0; }
-        }
-
         @media (prefers-reduced-motion: reduce) {
-            .tuji-halo { animation: none; opacity: 0.35; }
             #tujiLoading .ring { animation-duration: 2.4s; }
         }
 
@@ -256,6 +251,7 @@
         var initialPositioned = false;
         var lastHeading = null;
         var lastAccuracy = null;
+        var lastPosition = null;
         var pendingTrack = null;
         var pendingLive = null;
         var pendingClear = false;
@@ -592,6 +588,7 @@
             }
             var position = [Number(lng), Number(lat)];
             if (!validPosition(position)) return;
+            var positionChanged = lastPosition === null || lastPosition[0] !== position[0] || lastPosition[1] !== position[1];
 
             var numericHeading = (hasHeading && heading !== null && isFinite(Number(heading))) ? Number(heading) : null;
             var numericAccuracy = (accuracy !== null && isFinite(Number(accuracy)) && Number(accuracy) > 0) ? Number(accuracy) : null;
@@ -606,11 +603,10 @@
                 marker.setPosition(position);
             }
 
-            if (typeof marker.setAngle === 'function') {
+            if (typeof marker.setAngle === 'function' && lastHeading !== numericHeading) {
                 marker.setAngle(numericHeading !== null ? numericHeading : 0);
             }
             lastHeading = numericHeading;
-            lastAccuracy = numericAccuracy;
 
             if (numericAccuracy !== null) {
                 if (!accuracyCircle) {
@@ -627,7 +623,10 @@
                     });
                 } else {
                     accuracyCircle.setCenter(position);
-                    accuracyCircle.setRadius(Math.max(numericAccuracy, 0.5));
+                    // Radius often stays identical between fixes; avoid needless overlay redraws.
+                    if (lastAccuracy === null || Math.abs(lastAccuracy - numericAccuracy) > 0.05) {
+                        accuracyCircle.setRadius(Math.max(numericAccuracy, 0.5));
+                    }
                 }
                 if (!accuracyCircle.getMap || !accuracyCircle.getMap()) {
                     accuracyCircle.setMap(map);
@@ -635,6 +634,7 @@
             } else if (accuracyCircle) {
                 accuracyCircle.setMap(null);
             }
+            lastAccuracy = numericAccuracy;
 
             if (!initialPositioned) {
                 // First fix of this map page: zoom from the national overview to street level.
@@ -645,9 +645,10 @@
                     map.setCenter(position, true);
                     initialPositioned = true;
                 }
-            } else if (follow && !loadedMode) {
+            } else if (follow && !loadedMode && positionChanged) {
                 map.setCenter(position, true);
             }
+            lastPosition = position;
         }
 
         function clearMarkerInternal() {
@@ -659,6 +660,7 @@
                 accuracyCircle.setMap(null);
             }
             initialPositioned = false;
+            lastPosition = null;
             follow = true;
             notifyFollow();
         }
