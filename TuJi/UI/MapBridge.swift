@@ -51,6 +51,17 @@ final class MapBridge: NSObject, ObservableObject {
         isReady = false
     }
 
+    /// The WKWebView content process died or the page must be recreated. Drop stale JS commands;
+    /// ContentView will replay the newest live/history state when the fresh page reports ready.
+    func prepareForReload() {
+        isReady = false
+        isFollowing = true
+        isSatellite = false
+        isLoadedTrack = false
+        mapError = nil
+        pendingCommands.removeAll()
+    }
+
     // MARK: Native -> JS
 
     func updateLive(_ fix: GnssFix) {
