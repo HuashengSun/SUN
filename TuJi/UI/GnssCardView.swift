@@ -41,6 +41,16 @@ struct GnssCardView: View {
                 .minimumScaleFactor(0.78)
                 .padding(.top, 11)
                 .frame(maxWidth: .infinity, alignment: .leading)
+
+            // CoreLocation exposes no public satellite-count API. Keep the limitation visible
+            // instead of showing a zero that would look like a valid measurement.
+            Text("卫星数：iOS 系统不提供（TXT 两列留空）")
+                .font(.system(size: 10))
+                .foregroundColor(.textTertiary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.78)
+                .padding(.top, 3)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
         .tujiCard()
     }
