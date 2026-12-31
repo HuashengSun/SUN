@@ -13,8 +13,9 @@ enum GnssLogWriterError: LocalizedError {
 }
 
 /// Owns one TXT file for the duration of a recording. Metadata and the CSV header are written at
-/// creation; every row is flushed to disk immediately so a process kill loses at most one sample.
-/// Not thread-safe by design: the engine calls it on the main thread.
+/// creation; every row is written immediately to the file descriptor so an app/process kill keeps
+/// all completed rows. Heavy power-loss `synchronize()` calls happen only when the file is finished
+/// or closed, not on every 0.2 s row. Not thread-safe: the engine calls it on the main thread.
 final class GnssLogWriter {
     let fileURL: URL
     private var handle: FileHandle?
@@ -80,6 +81,5 @@ final class GnssLogWriter {
         guard let data = string.data(using: .utf8) else { throw GnssLogWriterError.encodingFailed }
         guard let handle else { throw GnssLogWriterError.notOpen }
         try handle.write(contentsOf: data)
-        try handle.synchronize()
     }
 }
