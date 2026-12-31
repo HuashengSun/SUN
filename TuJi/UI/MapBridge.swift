@@ -48,8 +48,11 @@ final class MapBridge: NSObject, ObservableObject {
         }
     }
 
-    func detach() {
-        webView = nil
+    /// Only the web view that is currently attached may detach the bridge. A late dismantle
+    /// callback from a replaced view must never clear the reference to its successor.
+    func detach(_ webView: WKWebView) {
+        guard self.webView === webView else { return }
+        self.webView = nil
         pendingCommands.removeAll()
         cancelPendingVisualFlushes()
         DispatchQueue.main.async { [weak self] in
