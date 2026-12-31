@@ -16,12 +16,26 @@ final class MapBridge: NSObject, ObservableObject {
 
     let loadedTrackEnded = PassthroughSubject<Void, Never>()
 
+    private struct PendingCommand {
+        let key: String?
+        let javascript: String
+    }
+
     private weak var webView: WKWebView?
-    private var pendingCommands: [String] = []
+    private var pendingCommands: [PendingCommand] = []
+    private var pendingLiveFix: GnssFix?
+    private var pendingTrackPoints: [GeoPoint]?
+    private var liveFlushWorkItem: DispatchWorkItem?
+    private var trackFlushWorkItem: DispatchWorkItem?
+    private var lastLiveDispatchUptime = 0.0
+    private var lastTrackDispatchUptime = 0.0
+    private let minimumLiveInterval = 0.1
+    private let minimumTrackInterval = 0.25
 
     func attach(_ webView: WKWebView) {
         self.webView = webView
         pendingCommands.removeAll()
+        cancelPendingVisualFlushes()
         // makeUIView runs inside a SwiftUI view update. Defer @Published resets to the next main
         // run-loop turn so publishing never happens during that update.
         DispatchQueue.main.async { [weak self, weak webView] in
@@ -37,6 +51,7 @@ final class MapBridge: NSObject, ObservableObject {
     func detach() {
         webView = nil
         pendingCommands.removeAll()
+        cancelPendingVisualFlushes()
         DispatchQueue.main.async { [weak self] in
             guard let self, self.webView == nil else { return }
             self.isReady = false
@@ -60,15 +75,51 @@ final class MapBridge: NSObject, ObservableObject {
         isLoadedTrack = false
         mapError = nil
         pendingCommands.removeAll()
+        cancelPendingVisualFlushes()
+    }
+
+    /// Drops throttled live/track snapshots that belong to a page that is going away. The new page
+    /// receives the complete current state from ContentView.resyncMap() once it reports ready.
+    private func cancelPendingVisualFlushes() {
+        liveFlushWorkItem?.cancel()
+        liveFlushWorkItem = nil
+        trackFlushWorkItem?.cancel()
+        trackFlushWorkItem = nil
+        pendingLiveFix = nil
+        pendingTrackPoints = nil
     }
 
     // MARK: Native -> JS
 
     func updateLive(_ fix: GnssFix) {
+        pendingLiveFix = fix
+        scheduleLiveFlush()
+    }
+
+    private func scheduleLiveFlush() {
+        guard liveFlushWorkItem == nil else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        let delay = max(0.0, minimumLiveInterval - (now - lastLiveDispatchUptime))
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.liveFlushWorkItem = nil
+            guard let fix = self.pendingLiveFix else { return }
+            self.pendingLiveFix = nil
+            self.lastLiveDispatchUptime = ProcessInfo.processInfo.systemUptime
+            self.dispatchLive(fix)
+        }
+        liveFlushWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+    }
+
+    private func dispatchLive(_ fix: GnssFix) {
         let gcj = CoordinateConverter.wgs84ToGcj02(latitude: fix.latitude, longitude: fix.longitude)
         let heading: Any = fix.bearingDegrees ?? NSNull()
         let accuracy: Any = fix.accuracyMeters ?? NSNull()
-        send(invoke("updateLive", [gcj.longitude, gcj.latitude, heading, accuracy, fix.bearingDegrees != nil]))
+        send(
+            invoke("updateLive", [gcj.longitude, gcj.latitude, heading, accuracy, fix.bearingDegrees != nil]),
+            coalesceKey: "live"
+        )
     }
 
     func clearMarker() {
@@ -76,7 +127,24 @@ final class MapBridge: NSObject, ObservableObject {
     }
 
     func setTrack(_ points: [GeoPoint]) {
-        send(invoke("setTrack", [pathArgument(points)]))
+        pendingTrackPoints = points
+        scheduleTrackFlush()
+    }
+
+    private func scheduleTrackFlush() {
+        guard trackFlushWorkItem == nil else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        let delay = max(0.0, minimumTrackInterval - (now - lastTrackDispatchUptime))
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.trackFlushWorkItem = nil
+            guard let points = self.pendingTrackPoints else { return }
+            self.pendingTrackPoints = nil
+            self.lastTrackDispatchUptime = ProcessInfo.processInfo.systemUptime
+            self.send(self.invoke("setTrack", [self.pathArgument(points)]), coalesceKey: "track")
+        }
+        trackFlushWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
     }
 
     func showLoadedTrack(_ points: [GeoPoint]) {
@@ -132,14 +200,20 @@ final class MapBridge: NSObject, ObservableObject {
         return String(text.dropFirst().dropLast())
     }
 
-    private func send(_ javascript: String) {
+    private func send(_ javascript: String, coalesceKey: String? = nil) {
         guard let webView else { return }
         guard isReady else {
-            pendingCommands.append(javascript)
+            // While the page is loading/reloading, keep only the newest live position and track.
+            // Replaying every intermediate update as a burst made the map freeze exactly when the
+            // page became ready. Other commands keep their order, with a hard bound on the queue.
+            if let coalesceKey {
+                pendingCommands.removeAll { $0.key == coalesceKey }
+            }
+            pendingCommands.append(PendingCommand(key: coalesceKey, javascript: javascript))
             // Keep a bounded queue if the map is offline for a long time; the newest live/track
             // state matters most. Loading UI normally replays state when the page becomes ready.
-            if pendingCommands.count > 120 {
-                pendingCommands.removeFirst(pendingCommands.count - 120)
+            if pendingCommands.count > 60 {
+                pendingCommands.removeFirst(pendingCommands.count - 60)
             }
             return
         }
@@ -151,7 +225,7 @@ final class MapBridge: NSObject, ObservableObject {
         let commands = pendingCommands
         pendingCommands.removeAll()
         for command in commands {
-            webView.evaluateJavaScript(command, completionHandler: nil)
+            webView.evaluateJavaScript(command.javascript, completionHandler: nil)
         }
     }
 
