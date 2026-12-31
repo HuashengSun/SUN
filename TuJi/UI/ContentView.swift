@@ -120,13 +120,27 @@ struct ContentView: View {
     }
 
     private var regularLayout: some View {
-        HStack(alignment: .top, spacing: 14) {
+        GeometryReader { proxy in
+            if proxy.size.width > proxy.size.height {
+                landscapeLayout(size: proxy.size)
+            } else {
+                portraitLayout(size: proxy.size)
+            }
+        }
+    }
+
+    /// iPad landscape: keep two columns and let the map fill the left column height.
+    private func landscapeLayout(size: CGSize) -> some View {
+        let timelineReserve: CGFloat = engine.loadedTrack != nil ? 214 : 0
+        let mapHeight = max(280, size.height - 36 - timelineReserve)
+
+        return HStack(alignment: .top, spacing: 14) {
             VStack(spacing: 12) {
-                MapCardView(mapHeight: 340)
+                MapCardView(mapHeight: mapHeight)
                 if engine.loadedTrack != nil { TimelineCardView() }
                 Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
 
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 12) {
@@ -136,13 +150,47 @@ struct ContentView: View {
                     footer
                 }
                 .padding(.bottom, 24)
+                .frame(maxWidth: .infinity, alignment: .top)
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .padding(.horizontal, 18)
         .padding(.top, 12)
         .frame(maxWidth: 1_180)
         .frame(maxWidth: .infinity)
+    }
+
+    /// iPad portrait: a full-width map, then a two-column card dashboard that fills the rest of
+    /// the screen. This avoids the large empty bottom area of a short, content-sized two-column
+    /// layout and gives the map the full tablet width.
+    private func portraitLayout(size: CGSize) -> some View {
+        // Record card plus the side-by-side GNSS/IMU row need about 450pt; a timeline adds ~210pt.
+        let cardsReserve: CGFloat = 450 + (engine.loadedTrack != nil ? 210 : 0)
+        let mapHeight = max(260, min(680, size.height - cardsReserve - 36))
+
+        return VStack(spacing: 12) {
+            MapCardView(mapHeight: mapHeight)
+
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 12) {
+                    if engine.loadedTrack != nil { TimelineCardView() }
+                    recordCard
+                    HStack(alignment: .top, spacing: 12) {
+                        GnssCardView()
+                            .frame(maxWidth: .infinity, alignment: .top)
+                        ImuCardView()
+                            .frame(maxWidth: .infinity, alignment: .top)
+                    }
+                    footer
+                }
+                .padding(.bottom, 24)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 12)
+        .frame(maxWidth: 1_180)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
     private var recordCard: some View {
