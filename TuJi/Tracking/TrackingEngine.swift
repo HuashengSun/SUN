@@ -89,8 +89,8 @@ final class TrackingEngine: NSObject, ObservableObject {
 
     private let tickIntervalSeconds = 0.1
     private let trackMinimumDistanceMeters = 0.25
-    // The live trail is a short visual tail; complete samples remain in the TXT log.
-    private let maxTrackPoints = 60
+    // The map shows only the latest 10 fixes as a short visual tail; complete samples remain in TXT.
+    private let maxTrackPoints = 10
     private let maxImportBytes = 35_000_000
 
     init(mapBridge: MapBridge) {
