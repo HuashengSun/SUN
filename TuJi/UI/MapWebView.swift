@@ -115,6 +115,14 @@ struct MapWebView: UIViewRepresentable {
             if code == NSURLErrorCancelled { return }
             bridge.reportMapError("地图页面加载失败：\(error.localizedDescription)")
         }
+
+        /// iOS can reclaim the WebContent process under memory pressure. Without handling this
+        /// callback the native side would keep "ready" and every later JS update would be lost,
+        /// leaving the map visibly frozen. Reload the local page and let the bridge resync.
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            bridge.prepareForReload()
+            webView.reload()
+        }
     }
 
 }
