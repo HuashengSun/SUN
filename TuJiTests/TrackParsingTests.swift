@@ -149,6 +149,42 @@ final class TrackParsingTests: XCTestCase {
         // No CSV header is present, but the parser must not allocate/scan past the supported limit.
         XCTAssertNotNil(failure(result))
     }
+
+    func testUrlParserStreamsLargeTrackWithAlignedTimesAndDistances() throws {
+        let count = TrajectoryFileParser.maxDisplayPoints + 37
+        let base = TimeFormat.parseIsoMillis("2026-12-30T13:20:00.000Z")!
+        var text = "record_index,gnss_valid,latitude_deg,longitude_deg,utc_time\n"
+        for index in 1...count {
+            let latitude = 35.0 + Double(index) * 0.000001
+            text += "\(index),1,\(latitude),118.0,\(TimeFormat.utcIso(base + Int64(index) * 1_000))\n"
+        }
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tuji-parse-\(UUID().uuidString).txt")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try text.write(to: url, atomically: true, encoding: .utf8)
+
+        guard let track = parsed(TrajectoryFileParser.parse(url: url)) else {
+            return XCTFail("Expected the two-pass URL parser to succeed")
+        }
+        XCTAssertEqual(track.totalValidPoints, count)
+        XCTAssertEqual(track.points.count, TrajectoryFileParser.maxDisplayPoints)
+        XCTAssertEqual(track.points.first?.latitude ?? 0, 35.000001, accuracy: 1e-7)
+        XCTAssertEqual(track.points.last?.latitude ?? 0, 35.0 + Double(count) * 0.000001, accuracy: 1e-7)
+        XCTAssertEqual(track.timesUtcMillis.first.flatMap { $0 } ?? -1, base + 1_000)
+        XCTAssertEqual(track.timesUtcMillis.last.flatMap { $0 } ?? -1, base + Int64(count) * 1_000)
+        XCTAssertEqual(track.timesUtcMillis.count, track.points.count)
+        XCTAssertEqual(track.distancesFromStartMeters.count, track.points.count)
+        XCTAssertEqual(track.distancesFromStartMeters.first ?? -1, 0.0, accuracy: 1e-9)
+        XCTAssertGreaterThan(track.distancesFromStartMeters.last ?? 0, 0.0)
+    }
+
+    func testUrlParserRejectsInvalidUtf8() throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tuji-invalid-\(UUID().uuidString).txt")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try Data([0xFF, 0xFE, 0xFD]).write(to: url)
+        XCTAssertTrue(failure(TrajectoryFileParser.parse(url: url))?.contains("UTF-8") == true)
+    }
 }
 
 final class TrackTimelineTests: XCTestCase {
