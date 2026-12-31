@@ -13,7 +13,7 @@
 > - `project.pbxproj` 通过 `pbxproj` 解析器读取，识别到 `TuJi` 与 `TuJiTests` 两个 target；
 > - 工程内 26 个 App 源文件和 5 个测试文件、3 个资源引用齐全。
 > - 把不依赖 UIKit/SwiftUI/CoreLocation/CoreMotion 的 10 个逻辑源文件在 WSL 的 **Swift 6.1（Linux）** 下实际编译，并运行 30 项 XCTest：**30 项全部通过，0 警告**。
-> - 2026-12-31 通过 **Codemagic 云端 Mac mini M2（Xcode 27.2）** 完成 iOS Release arm64 归档编译，生成 `TuJi-iOS-unsigned.ipa`（约 371 KB），并用 Sideloadly v0.80 配合免费 Apple ID 安装到 iPad（iPadOS 17.7.11）。免费签名有效期约 7 天。
+> - 2026-12-31 通过 **Codemagic 云端 Mac mini M2（Xcode 27.2）** 完成 iOS Release arm64 归档编译，生成 `TuJi-iOS-unsigned.ipa`（约 376 KB），并用 Sideloadly v0.80 配合免费 Apple ID 安装到 iPad（iPadOS 17.7.11）。免费签名有效期约 7 天。随后根据实机截图改进了 iPad 竖屏/横屏看板布局（提交 `494c5bb`、`6ae917b`），新版 IPA 已再次签名并覆盖安装到同一台 iPad。
 >
 > **仍需注意**：尚未运行 Xcode 模拟器 XCTest；虽然已安装到 iPad，但还没在真机上完成地图加载、GNSS/IMU 采集、锁屏后台记录、文件分享/导入和权限弹窗的完整功能回归。GitHub-hosted macOS 运行器在当前时段因容量不足无法分配，改用 Codemagic 后构建成功。首次编译暴露并修复了 `RecordingsSheetView` 中 `Date` 传给 `listTime(Int64)` 的类型错误（提交 `97c15d9`）。
 
@@ -358,9 +358,9 @@ App 不集成统计、广告或登录；记录的 TXT 保存在本机 App 沙盒
 | IPA 打包脚本 | `bash -n` 语法检查通过；Linux 下会按设计提示“必须在 macOS 上运行” |
 | GitHub Actions 工作流 | YAML 可解析；Linux 检查作业成功；macOS 运行器在 2026-12-31 因 GitHub 容量不足持续排队并被取消，未产出 IPA |
 | iOS Release 归档编译（Codemagic / Xcode 27.2） | **成功**：arm64 Release archive，修复 `RecordingsSheetView` 的 `Date`→毫秒转换后生成 IPA |
-| IPA 文件 | **已生成**：Codemagic 产物 `TuJi-iOS-unsigned.ipa`（371.17 KB）；本机下载于 `C:\Users\ianzh\Downloads\TuJi-iOS-unsigned.ipa`（380,081 字节，SHA-256 `D96869BC41B5B1545779BCD8A9914E2805F2B4358913B5FB289687E80E4045F5`），未提交进仓库 |
+| IPA 文件 | **已生成**：最新版 Codemagic 产物 `TuJi-iOS-unsigned.ipa`（375.78 KB）；本机下载于 `C:\Users\ianzh\Downloads\TuJi-iOS-unsigned.ipa`（384,803 字节，SHA-256 `37BC6A796218B7144303B41DE6D2D8191E1CF267A76688A1D53F99D3F2F42958`），未提交进仓库 |
 | iOS 模拟器 XCTest | 未执行（Codemagic 工作流为构建 IPA 设置了 `SKIP_TESTS=1`） |
-| iPad 真机安装 | **成功**：Sideloadly v0.80 用免费 Apple ID 签名并写入 iPad；免费签名 7 天有效，Sideloadly 记录已安装 bundle `com.lanting.tuji.<TeamID>` 且无错误 |
+| iPad 真机安装 | **成功**：Sideloadly v0.80 用免费 Apple ID 签名并写入 iPad；最新版于 11:31 覆盖安装成功，Sideloadly 记录 bundle `com.lanting.tuji.<TeamID>` 且无错误；免费签名重新计算 7 天有效期 |
 | iPad 功能运行回归 | 尚未完成：地图、GNSS/IMU、后台记录、权限和文件功能仍需在 iPad 上逐项确认 |
 
 因此，这个文件夹现在包含“已通过云端 Xcode 编译、已生成 IPA 并安装到一台 iPad 的工程”。Xcode 模拟器测试和真机功能回归仍建议补做；它们不影响已经确认的 TXT 格式、逻辑测试和构建结果。
