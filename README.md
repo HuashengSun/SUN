@@ -6,15 +6,16 @@
 
 > **当前交付状态（请先读）**
 >
-> 本机是 Windows，没有 macOS、Xcode、iOS 模拟器或真机。iOS 工程、业务代码、界面、测试和配置已全部写好，并做了以下检查：
+> 本机是 Windows，没有 macOS/Xcode。iOS 工程、业务代码、界面、测试和配置已全部写好，并完成了以下检查与云端构建：
 >
 > - 31 个 Swift 文件通过 tree-sitter Swift 语法解析；
 > - `Info.plist`、`PrivacyInfo.xcprivacy`、图片资源目录 JSON、Scheme XML 均可解析；
 > - `project.pbxproj` 通过 `pbxproj` 解析器读取，识别到 `TuJi` 与 `TuJiTests` 两个 target；
 > - 工程内 26 个 App 源文件和 5 个测试文件、3 个资源引用齐全。
 > - 把不依赖 UIKit/SwiftUI/CoreLocation/CoreMotion 的 10 个逻辑源文件在 WSL 的 **Swift 6.1（Linux）** 下实际编译，并运行 30 项 XCTest：**30 项全部通过，0 警告**。
+> - 2026-12-31 通过 **Codemagic 云端 Mac mini M2（Xcode 27.2）** 完成 iOS Release arm64 归档编译，生成 `TuJi-iOS-unsigned.ipa`（约 371 KB），并用 Sideloadly v0.80 配合免费 Apple ID 安装到 iPad（iPadOS 17.7.11）。免费签名有效期约 7 天。
 >
-> **尚未完成**：整个 iOS App 没有用 Xcode 编译过（UI、CoreLocation、CoreMotion、WKWebView 和 SwiftUI 的 iOS 类型检查只能在 Xcode 中完成），没有在模拟器或真机上运行过，也没有生成签名后的 `.ipa`。首次使用请在 Mac 上按[在 Mac 上构建与运行](#在-mac-上构建与运行)打开工程并先构建一次，发现编译错误时按 Xcode 提示修正即可。
+> **仍需注意**：尚未运行 Xcode 模拟器 XCTest；虽然已安装到 iPad，但还没在真机上完成地图加载、GNSS/IMU 采集、锁屏后台记录、文件分享/导入和权限弹窗的完整功能回归。GitHub-hosted macOS 运行器在当前时段因容量不足无法分配，改用 Codemagic 后构建成功。首次编译暴露并修复了 `RecordingsSheetView` 中 `Date` 传给 `listTime(Int64)` 的类型错误（提交 `97c15d9`）。
 
 ## 与 Android 版的关系
 
@@ -232,7 +233,7 @@ SIGN=0 bash tools/build_ipa.sh
 4. 构建完成后，在构建页面的 **Artifacts** 中下载 `TuJi-iOS-unsigned.ipa`。
 5. 把它交给 Sideloadly，并用你自己的 Apple ID 签名后安装到 iPad。
 
-账号登录、免费分钟数和具体页面由 Codemagic 控制，需要在浏览器中由你本人完成；当前环境没有 Codemagic 账号，未实际触发过这个工作流。如果构建失败，构建日志会显示是 Xcode 编译错误还是签名/环境问题。
+账号登录、免费分钟数和具体页面由 Codemagic 控制，需要在浏览器中由你本人完成。本工程已实际通过这条路线构建：SUN 应用是用 **HTTPS/SSH 公共仓库地址**添加的（因此不需要 GitHub OAuth），Codemagic 识别 `main` 分支上的 `codemagic.yaml`，使用 `TuJi iOS Unsigned IPA` 工作流生成了可下载的 `TuJi-iOS-unsigned.ipa`。如果之后构建失败，构建日志会显示是 Xcode 编译错误还是环境问题。
 
 ## 目录结构
 
@@ -355,9 +356,11 @@ App 不集成统计、广告或登录；记录的 TXT 保存在本机 App 沙盒
 | 资源 | `Assets.xcassets` 的 JSON 均有效；AppIcon 为 1024×1024 RGB PNG（无 alpha） |
 | 纯逻辑编译 + 测试 | 10 个纯逻辑源文件在 Swift 6.1（Linux）下编译通过；30 项 XCTest 全部通过（0 失败，0 警告） |
 | IPA 打包脚本 | `bash -n` 语法检查通过；Linux 下会按设计提示“必须在 macOS 上运行” |
-| GitHub Actions 工作流 | YAML 可解析；**未在 GitHub 上实际运行**，首次运行结果以 Actions 日志为准 |
-| iOS UI / 采集层编译 | **未完成**：SwiftUI、WebKit、CoreLocation、CoreMotion 需在 Xcode 中类型检查 |
-| 真机 / 模拟器 | **未完成**（Windows 环境无法构建 iOS App） |
-| IPA 文件 | **未生成**（需要 macOS + Xcode + Apple 签名环境） |
+| GitHub Actions 工作流 | YAML 可解析；Linux 检查作业成功；macOS 运行器在 2026-12-31 因 GitHub 容量不足持续排队并被取消，未产出 IPA |
+| iOS Release 归档编译（Codemagic / Xcode 27.2） | **成功**：arm64 Release archive，修复 `RecordingsSheetView` 的 `Date`→毫秒转换后生成 IPA |
+| IPA 文件 | **已生成**：Codemagic 产物 `TuJi-iOS-unsigned.ipa`（371.17 KB）；本机下载于 `C:\Users\ianzh\Downloads\TuJi-iOS-unsigned.ipa`（380,081 字节，SHA-256 `D96869BC41B5B1545779BCD8A9914E2805F2B4358913B5FB289687E80E4045F5`），未提交进仓库 |
+| iOS 模拟器 XCTest | 未执行（Codemagic 工作流为构建 IPA 设置了 `SKIP_TESTS=1`） |
+| iPad 真机安装 | **成功**：Sideloadly v0.80 用免费 Apple ID 签名并写入 iPad；免费签名 7 天有效，Sideloadly 记录已安装 bundle `com.lanting.tuji.<TeamID>` 且无错误 |
+| iPad 功能运行回归 | 尚未完成：地图、GNSS/IMU、后台记录、权限和文件功能仍需在 iPad 上逐项确认 |
 
-因此，这个文件夹交付的是“可在 Mac 上直接打开、构建的完整 Xcode 工程与原生实现”，而不是已验证的安装包。Xcode 首次编译若出现 SDK 版本相关的警告或错误（例如 Xcode 16 更严格的并发隔离提示），以 Xcode 的修复建议为准；它们不改变上述功能和 TXT 格式设计。
+因此，这个文件夹现在包含“已通过云端 Xcode 编译、已生成 IPA 并安装到一台 iPad 的工程”。Xcode 模拟器测试和真机功能回归仍建议补做；它们不影响已经确认的 TXT 格式、逻辑测试和构建结果。
