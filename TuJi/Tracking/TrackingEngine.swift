@@ -84,6 +84,8 @@ final class TrackingEngine: NSObject, ObservableObject {
     private var recordStartUptime = 0.0
     private var nextLogUptime = 0.0
     private var lastLoadedSentIndex = -1
+    private var lastAcceptedLocationUptime = 0.0
+    private var lastLocationRecoveryUptime = 0.0
 
     private let tickIntervalSeconds = 0.1
     private let trackMinimumDistanceMeters = 0.25
@@ -140,6 +142,7 @@ final class TrackingEngine: NSObject, ObservableObject {
             return
         }
         monitoring = true
+        lastLocationRecoveryUptime = systemUptime()
         startMotionMonitoring()
         refreshLocationState()
 
@@ -164,6 +167,28 @@ final class TrackingEngine: NSObject, ObservableObject {
     }
 
     // MARK: Permissions
+
+    /// Asks CoreLocation for a fresh initial fix after returning to the foreground. Calling
+    /// `startUpdatingLocation()` while it is already running does not generate a new event, so the
+    /// continuous subscription is restarted once. `requestLocation()` is deliberately not used:
+    /// it is a one-shot request that stops location services and would break background recording.
+    func requestFreshLocation() {
+        guard monitoring, isFineLocationReady else { return }
+        restartLocationUpdatesForFreshFix(now: systemUptime())
+    }
+
+    /// Restarts the continuous subscription without touching heading updates or background-mode
+    /// settings. Stopping and starting again makes CoreLocation emit a new initial location event.
+    private func restartLocationUpdatesForFreshFix(now: Double) {
+        lastLocationRecoveryUptime = now
+        guard locationUpdatesRunning else {
+            startLocationUpdatesIfNeeded()
+            return
+        }
+        locationManager.stopUpdatingLocation()
+        locationUpdatesRunning = false
+        startLocationUpdatesIfNeeded()
+    }
 
     /// Called when a button needs location. If already precise, the action happens immediately.
     /// Otherwise the system prompt or a clear blocking alert is shown and the action is remembered.
@@ -316,6 +341,7 @@ final class TrackingEngine: NSObject, ObservableObject {
         let longitude = location.coordinate.longitude
         let point = GeoPoint(latitude: latitude, longitude: longitude)
         guard point.isPlottable else { return }
+        lastAcceptedLocationUptime = now
 
         let altitude: Double?
         if location.verticalAccuracy >= 0, location.ellipsoidalAltitude.isFinite {
@@ -633,6 +659,16 @@ final class TrackingEngine: NSObject, ObservableObject {
             refreshLocationState()
         }
         let now = systemUptime()
+        // If updates go quiet after a valid fix, restart the continuous subscription at most once
+        // every 30 seconds. Do not churn the receiver before the first fix: an initial GNSS search
+        // can legitimately take a while. `lastAcceptedLocationUptime > 0` requires that at least
+        // one valid fix was received since monitoring started.
+        if isFineLocationReady,
+           lastAcceptedLocationUptime > 0,
+           now - lastAcceptedLocationUptime >= 20.0,
+           now - lastLocationRecoveryUptime >= 30.0 {
+            restartLocationUpdatesForFreshFix(now: now)
+        }
         maybeAppendSampleIfDue(nowUptime: now)
         updateDerived(nowUptime: now)
     }
