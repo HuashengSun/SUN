@@ -222,12 +222,25 @@ SIGN=0 bash tools/build_ipa.sh
 
 这条路线使用第三方工具并依赖 GitHub、Apple 当前的签名策略；Apple 可能调整规则，且未签名 IPA/免费签名不适合长期或对外分发。工作流 YAML 已在本地做过解析检查，但本机无法运行 macOS runner，因此没有在 GitHub 上实际执行过；如果首次运行报错，Actions 日志会显示具体 Xcode 编译问题。
 
+### 备选：用 Codemagic 云端构建（GitHub macOS 排队时）
+
+如果 GitHub Actions 的 macOS 运行器长时间处于 `queued` 并最终被取消（GitHub 容量不足时会发生），仓库根目录的 [codemagic.yaml](codemagic.yaml) 可以直接在 Codemagic 的 macOS 机器上构建同一个未签名 IPA。该配置只使用免费档常见的 `mac_mini_m2` 实例、`SIGN=0` 和 `SKIP_TESTS=1`，不会使用 Apple 证书或 Secret。
+
+1. 用浏览器打开 [codemagic.io](https://codemagic.io/)，用 GitHub 账号登录并授权访问你的仓库。
+2. 在 Codemagic 中添加应用：选择 GitHub → `HuashengSun/SUN`，项目类型选择使用仓库中的 `codemagic.yaml`。
+3. 进入应用后点击 **Start new build**，分支选择 `main`，工作流选择 **TuJi iOS Unsigned IPA**，开始构建。
+4. 构建完成后，在构建页面的 **Artifacts** 中下载 `TuJi-iOS-unsigned.ipa`。
+5. 把它交给 Sideloadly，并用你自己的 Apple ID 签名后安装到 iPad。
+
+账号登录、免费分钟数和具体页面由 Codemagic 控制，需要在浏览器中由你本人完成；当前环境没有 Codemagic 账号，未实际触发过这个工作流。如果构建失败，构建日志会显示是 Xcode 编译错误还是签名/环境问题。
+
 ## 目录结构
 
 ```text
 APPLE_GNSS_IMU/
   README.md
   .github/workflows/build-ipa.yml       GitHub Actions：云端 macOS 构建未签名 IPA
+  codemagic.yaml                        Codemagic macOS 备选构建配置
   TuJi.xcodeproj/
     project.pbxproj
     project.xcworkspace/contents.xcworkspacedata
