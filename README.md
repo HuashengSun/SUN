@@ -12,8 +12,8 @@
 > - `Info.plist`、`PrivacyInfo.xcprivacy`、图片资源目录 JSON、Scheme XML 均可解析；
 > - `project.pbxproj` 通过 `pbxproj` 解析器读取，识别到 `TuJi` 与 `TuJiTests` 两个 target；
 > - 工程内 26 个 App 源文件和 5 个测试文件、3 个资源引用齐全。
-> - 把不依赖 UIKit/SwiftUI/CoreLocation/CoreMotion 的 10 个逻辑源文件在 WSL 的 **Swift 6.1（Linux）** 下实际编译，并运行 30 项 XCTest：**30 项全部通过，0 警告**。
-> - 2026-12-31 通过 **Codemagic 云端 Mac mini M2（Xcode 27.2）** 完成 iOS Release arm64 归档编译，生成 `TuJi-iOS-unsigned.ipa`（约 378 KB），并用 Sideloadly v0.80 配合免费 Apple ID 安装到 iPad。免费签名有效期约 7 天。随后根据实机截图改进了 iPad 竖屏/横屏看板布局（提交 `494c5bb`、`6ae917b`），新版 IPA 已再次签名并覆盖安装到同一台 iPad。之后又完成地图恢复修复（提交 `8070c5e`、`e2ff6de`、`3309342`、`ec2d7da`）与卫星数说明（`8b0f302`），并于 11:51 覆盖安装。针对“仍然有点卡”的反馈，进一步完成 CoreMotion 界面发布降频、实时轨迹点上限（现为最新 10 点）、地图指令合帧与最多 60 条待执行队列等优化（提交 `7748c17`、`2fa1fa9`、`3cc317d`，文档 `d9dcacc`），于 13:33 覆盖安装。随后修复保存间隔滚轮跳动与横竖屏切换后地图定位点消失、假死问题：改用独立的原生 `UIPickerView`，并用同一个 `AnyLayout` 视图树复用地图 WebView、防止旧页面拆卸回调清空新桥接（提交 `5115ca4`、`8a5204d`、`6208def`、`20f28f6`），于 23:55 覆盖安装。最后按最新要求将地图实时轨迹线进一步缩减为只保留最新 10 个定位点（提交 `6817b67`）；该版本已通过云端编译，于 2027-01-01 00:01 覆盖安装到同一台 iPad（iPadOS 17.7.12）。
+> - 把不依赖 UIKit/SwiftUI/CoreLocation/CoreMotion 的 10 个逻辑源文件在 WSL 的 **Swift 6.1（Linux）** 下实际编译，并运行 32 项 XCTest：**32 项全部通过，0 警告**。
+> - 2026-12-31 通过 **Codemagic 云端 Mac mini M2（Xcode 27.2）** 完成 iOS Release arm64 归档编译，生成 `TuJi-iOS-unsigned.ipa`（约 380 KB），并用 Sideloadly v0.80 配合免费 Apple ID 安装到 iPad。免费签名有效期约 7 天。随后根据实机截图改进了 iPad 竖屏/横屏看板布局（提交 `494c5bb`、`6ae917b`），新版 IPA 已再次签名并覆盖安装到同一台 iPad。之后又完成地图恢复修复（提交 `8070c5e`、`e2ff6de`、`3309342`、`ec2d7da`）与卫星数说明（`8b0f302`），并于 11:51 覆盖安装。针对“仍然有点卡”的反馈，进一步完成 CoreMotion 界面发布降频、实时轨迹点上限（现为最新 10 点）、地图指令合帧与最多 60 条待执行队列等优化（提交 `7748c17`、`2fa1fa9`、`3cc317d`，文档 `d9dcacc`），于 13:33 覆盖安装。随后修复保存间隔滚轮跳动与横竖屏切换后地图定位点消失、假死问题：改用独立的原生 `UIPickerView`，并用同一个 `AnyLayout` 视图树复用地图 WebView、防止旧页面拆卸回调清空新桥接（提交 `5115ca4`、`8a5204d`、`6208def`、`20f28f6`），于 23:55 覆盖安装。之后将地图实时轨迹线进一步缩减为只保留最新 10 个定位点（提交 `6817b67`），于 2027-01-01 00:01 覆盖安装。最新一轮优化修复了 GNSS 旧/乱序点、按传感器判断原始 IMU 有效期、保存调度与实际写入时间、长轨迹两遍流式读取、每行强制 fsync、历史加载并发覆盖和退出历史后不跟随等问题（提交 `49d1815` 至 `51be630`），版本升至 `1.0.1`（build 2）；该版本已通过云端编译，于 2027-01-01 07:07 覆盖安装到 iPad（iPadOS 17.7.12）。
 >
 > **仍需注意**：尚未运行 Xcode 模拟器 XCTest；虽然已安装到 iPad，但还没在真机上完成地图加载、GNSS/IMU 采集、锁屏后台记录、文件分享/导入和权限弹窗的完整功能回归。GitHub-hosted macOS 运行器在当前时段因容量不足无法分配，改用 Codemagic 后构建成功。首次编译暴露并修复了 `RecordingsSheetView` 中 `Date` 传给 `listTime(Int64)` 的类型错误（提交 `97c15d9`）。
 
@@ -53,10 +53,10 @@
 - **GNSS 数据卡片**：左侧经度 `LON`、右侧纬度 `LAT`，经纬度 7 位小数，高度 1 位、速度 2 位、方向 1 位；显示水平精度和“X 秒前更新”，超过 5 秒显示过期提示。卡片底部明确标注“卫星数：iOS 系统不提供”，不伪造 0 或估算值。TXT 列顺序仍为先纬度后经度。
 - **IMU 姿态卡片**：姿态仪 + `PITCH / ROLL / YAW` 三行；约定为“顶部抬起为正、左侧抬起为正、顺时针为正”。固定三行说明 + 104pt 固定宽度更新时间，避免数字变化导致布局抖动。
 - **保存间隔滚轮**：`0.2 / 0.5 / 1 / 2 / 5 / 10` 秒；使用原生 `UIPickerView` 独立管理滚动与减速，不受引擎状态刷新干扰；滚到哪一项立即生效，无需“确定”；记录中修改会从该时刻重新计时，已写入行保持原 `save_interval_ms`。
-- **TXT 记录**：开始时立即写入 `elapsed_ms=0` 首行，之后按保存间隔写入最新同步快照；每行写入后立即同步到文件。数据有效性为 GNSS 最近 5000 ms、IMU 最近 1500 ms；无效分组的数据字段留空而不是填旧值。
+- **TXT 记录**：开始时立即写入 `elapsed_ms=0` 首行，之后按保存间隔写入最新同步快照；每行直接写入文件描述符，结束/关闭文件时统一 `synchronize()`，避免每 0.2 秒强刷磁盘阻塞主线程。数据有效性为 GNSS 最近 5000 ms、IMU 最近 1500 ms；无效分组的数据字段留空而不是填旧值。
 - **后台/锁屏记录**：记录期间开启位置后台模式和蓝色定位指示，关闭自动暂停。停止后弹出“记录已保存”，可分享或导出。
 - **记录文件管理**：记录目录内 TXT 列表，按修改时间倒序；点击文件加载轨迹，右侧按钮分享、导出到“文件”、删除并二次确认。
-- **加载历史轨迹**：支持 App 内记录、系统文件选择器选择的 TXT；要求表头至少有 `gnss_valid`、`latitude_deg`、`longitude_deg`，按列名而不是固定位置解析。无效行、注释和末尾结束信息自动跳过；只画 `gnss_valid=1` 且坐标合法的点。超过 5000 个有效点时均匀抽稀显示，同时保留原始有效点总数，距离仍按全部原始有效点累计。
+- **加载历史轨迹**：支持 App 内记录、系统文件选择器选择的 TXT；要求表头至少有 `gnss_valid`、`latitude_deg`、`longitude_deg`，按列名而不是固定位置解析。无效行、注释和末尾结束信息自动跳过；只画 `gnss_valid=1` 且坐标合法的点。主界面使用两遍流式读取（先统计有效点数，再只收集抽稀后的显示点），取消 30 MB 硬上限，内存只与最多 5000 个显示点相关；同时保留原始有效点总数，距离仍按全部原始有效点累计。旧的 `parseText`/`parse(data:)` 便利接口仍保留 30M 字符保护，仅用于小文件/测试。
 - **轨迹时间轴**：滑块上方悬浮时间气泡（`HH:mm:ss`，无时间文件显示“第 x / y 个定位点”）；按 GNSS 时间比例映射点位置，旧文件无时间时按点序回放；显示当前时间/点序号、起止时间、“从起点已移动 X 米”。拖动时地图只画历史轨迹前缀并用蓝点标记当前点；实时定位标记仍继续更新。
 - **权限流程**：只申请“使用 App 期间”定位；如果用户选“大致位置”，弹出“请重新选择精确位置”提示并阻止开始记录，可调用系统临时精确位置授权或去系统设置。定位服务关闭时弹提示并跳转设置；精确位置未获得前不开始记录。姿态传感器不要求单独权限。
 - **自适应布局**：iPhone 竖屏固定地图在顶部；iPad 支持竖屏、横屏和上下颠倒。iPad 竖屏为“通栏地图 + 记录卡片 + GNSS/IMU 双列 + 底部说明”的看板，地图高度会随剩余屏幕高度调整；iPad 横屏为左侧地图撑满可用高度、右侧滚动卡片；内容宽度最大约 1180pt。iPad 使用“放大显示”导致有效宽度变窄时也能完整排版。
@@ -106,7 +106,7 @@ accel_x,accel_y,accel_z,imu_source,imu_accuracy
 - 时间：`local_time` 为带本地 UTC 偏移的 ISO 8601，`utc_time` 为 UTC（`...Z`），均精确到毫秒；`elapsed_ms` 为记录开始以来的单调时长；`gnss_time_utc` 是该定位自身的时间。
 - `latitude_deg`/`longitude_deg` 8 位小数；高度 3 位、速度 3 位、方向 2 位、精度 2 位；姿态角 3 位、四元数 6 位、陀螺仪/加速度计 4 位。
 - `quat_w/x/y/z` 为设备系到 ENU 的四元数；`yaw_true_deg = yaw_mag_deg + mag_declination_deg` 归一化到 `[0,360)`。
-- `imu_valid=1` 时陀螺仪/加速度计写最近一次原始读数，而不是逐点高速流；`imu_valid=0` 时整组 IMU 字段留空，`gnss_valid=0` 时整组 GNSS 字段留空。
+- `imu_valid=1` 时陀螺仪/加速度计写最近一次原始读数，但对应传感器超过 1.5 秒未更新时该组原始字段单独留空；`imu_valid=0` 时整组 IMU 字段留空，`gnss_valid=0` 时整组 GNSS 字段留空。
 - iOS 的 `provider` 为 `corelocation`；`satellites_used`/`satellites_visible` 对 iOS 记录为空。
 
 ## 在 Mac 上构建与运行
@@ -300,23 +300,23 @@ APPLE_GNSS_IMU/
 ### 采集与显示
 
 - 引擎在 `ProcessInfo.processInfo.systemUptime` 单调时钟上计算 GNSS/IMU 年龄和记录时长，避免系统时间调整影响“多久前更新”和 `elapsed_ms`。
-- CoreLocation 使用最佳精度、无距离过滤、`pausesLocationUpdatesAutomatically=false`；每次有效定位到达后更新引擎状态并按需写入 TXT。地图桥接对位置和轨迹更新另行合帧，避免高频重绘阻塞主线程。
-- CoreMotion `deviceMotion` 以 50 Hz 更新，姿态计算和 TXT 快照保持该采样率，但 SwiftUI 发布由 10 Hz 的 `onTick()` 统一完成，避免 50 Hz 回调反复刷新整页界面；`xMagneticNorthZVertical` 参考系下四元数按 `q_ENU = q_z(+90°) ⊗ q_CoreMotion` 转换，再得到俯仰/横滚/航向。若设备不支持该参考系，则回退为加速度计+磁力计并记录 `imu_source=accel_magnetometer`。
-- TXT 写文件时同步刷新，定时器只负责决定何时取最新快照；因此显示频率（随传感器）与保存频率（0.2–10 秒）相互独立。主线程短暂卡顿后不会补造带虚假时间戳的行。
+- CoreLocation 使用最佳精度、无距离过滤、`pausesLocationUpdatesAutomatically=false`；批量回调中选取时间最新且不超过 5 秒、水平精度有效、坐标可绘制的定位，并拒绝时间不晚于当前定位的重复/乱序点。收到后再更新引擎状态并按需写入 TXT。地图桥接对位置和轨迹更新另行合帧，避免高频重绘阻塞主线程。
+- CoreMotion `deviceMotion` 以 50 Hz 更新，姿态计算和 TXT 快照保持该采样率，但 SwiftUI 发布由 10 Hz 的 `onTick()` 统一完成，避免 50 Hz 回调反复刷新整页界面；`xMagneticNorthZVertical` 参考系下四元数按 `q_ENU = q_z(+90°) ⊗ q_CoreMotion` 转换，再得到俯仰/横滚/航向。若设备不支持该参考系，则回退为加速度计+磁力计并记录 `imu_source=accel_magnetometer`；回退时两个源都必须不超过 500 ms 未更新，否则不使用过期源重新生成姿态。原始 accel/gyro 也各自按最近 1.5 秒更新判断是否写入。
+- TXT 每行直接 `write` 到文件描述符，但只在 `finish`/`close` 时调用 `synchronize()`；定时器只负责决定何时取最新快照，因此显示频率（随传感器）与保存频率（0.2–10 秒）相互独立。保存完成后才重新读取单调时钟计算下一次到期，慢 I/O 不会触发连续补写。
 - 记录中修改间隔时以修改时刻重新计算下一次写入时间；`nextLogUptime = 当前单调时间 + 新间隔`。
 
 ### 地图与界面流畅度
 
 - 实时轨迹线只保留最新 10 个定位点，超过后丢弃最旧点；完整数据仍按保存间隔写入 TXT，历史轨迹回放不受此显示上限影响。
 - 原生到 JavaScript 的位置更新最多 10 Hz，轨迹 `setPath` 最多 4 Hz；同一时间段内只发送最新快照。地图页未就绪时待执行队列最多保留 60 条，超出丢弃最旧指令；实时位置和轨迹按类型覆盖，不会在页面就绪时集中回放旧更新。
-- 定位标记改为静态半透明光晕，移除了无限循环 CSS 动画；相同位置不重复居中，航向未变化不重设角度，精度变化小于 0.05 m 不重设精度圆半径。
+- 定位标记改为静态半透明光晕，移除了无限循环 CSS 动画；相同位置不重复居中，航向未变化不重设角度，精度变化小于 0.05 m 不重设精度圆半径。退出历史轨迹时若已有实时 marker，会恢复 `follow=true`、居中当前定位并通知原生端，而不是停留在历史视野。
 - `@Published` 的 GNSS/IMU 状态仅在值变化时发布；IMU 仍以 50 Hz 采样，但界面上的角度、年龄和卡片文字以 10 Hz 刷新。
 
 ### 权限与记录可靠性
 
 - `locationPermission` 表示系统已授权且不是“大致位置”；另用 `locationServicesEnabled` 表示系统定位总开关。界面文案据此区分“未授权定位”和“定位已关闭”。
 - 用户点“开始记录”时会记住这个意图；如果此时弹出授权/精确位置提示，成功获得精确位置后会自动继续开始记录。点“取消”后清除意图。
-- CoreLocation 可能批量/缓存投递旧定位，引擎只接受时间戳在约 ±10 秒内、水平精度有效、坐标可绘制的点；年龄和有效窗口从收到新定位的单调时刻起算。
+- CoreLocation 可能批量/缓存投递旧定位，引擎只接受时间距当前不超过 5 秒（允许未来 1 秒以内）、水平精度有效、坐标可绘制且时间晚于上一条已接受定位的点；年龄和有效窗口从收到新定位的单调时刻起算。
 - 记录中定位权限失效时会先结束并保存 TXT，避免留下无定位却持续增长的无效文件；这一点与 Android 版在权限仍可用时继续写空 GNSS 行略有不同。
 
 ### 界面细节
@@ -324,7 +324,7 @@ APPLE_GNSS_IMU/
 - 地图卡片不放进 ScrollView，iPhone 上固定地图高度 300pt，下方内容独立滚动；iPad 根据横竖屏切换：竖屏地图通栏且高度根据可用高度计算，记录卡片在下，GNSS 与 IMU 并排；横屏地图在左栏并撑满可用高度，记录/GNSS/IMU 卡片在右栏滚动。这样不会再出现旧版 iPad 竖屏底部大面积空白。
 - 地图状态胶囊只在“未授权/定位关闭/尚无有效定位”时显示；有有效 GNSS 后隐藏，`+ / −` 上移到左上角。
 - 记录中记录卡片边框变为强调橙红，状态文字使用强调深橙红，按钮变为“停止并保存”。
-- 历史模式下，记录卡片的“加载轨迹”变为“退出轨迹”；点击文件、开始新记录、点击“退出轨迹”或点击地图“回到位置”都会结束历史模式并恢复实时轨迹线。
+- 历史模式下，记录卡片的“加载轨迹”变为“退出轨迹”；点击文件、开始新记录、点击“退出轨迹”或点击地图“回到位置”都会结束历史模式、恢复实时轨迹线并重新自动跟随当前定位。
 - 时间轴滑块是一个自定义拖拽视图，时间气泡固定在滑块上方并做左右边界夹取，避免在轨迹首尾时超出卡片。
 - 保存间隔弹窗把选择值保存在局部 `@State`，不再观察 `TrackingEngine`；引擎只接收选择结果，不再反向触发滚轮重建。原生 `UIPickerView` 仅在选中行与当前值不同时才调用 `selectRow`，因此跨多行滚动时不会被 SwiftUI 刷新拉回。
 - 主布局使用 `AnyLayout` 在竖屏 `VStackLayout` 与横屏 `HStackLayout` 之间切换，`MapCardView` 始终是 `mapColumn` 的第一个子视图；`MapBridge.detach(_:)` 会校验被拆卸的 `WKWebView` 是否仍是当前实例，旧页面的延迟回调不会清空新地图的桥接引用。
@@ -365,13 +365,13 @@ App 不集成统计、广告或登录；记录的 TXT 保存在本机 App 沙盒
 | App Scheme | `TuJi.xcscheme` XML 可解析，含 Build / Test / Launch / Profile / Analyze / Archive |
 | `Info.plist` / `PrivacyInfo.xcprivacy` | plistlib 解析成功；后台模式为 `location`，权限/ATS/文件共享键齐全 |
 | 资源 | `Assets.xcassets` 的 JSON 均有效；AppIcon 为 1024×1024 RGB PNG（无 alpha） |
-| 纯逻辑编译 + 测试 | 10 个纯逻辑源文件在 Swift 6.1（Linux）下编译通过；30 项 XCTest 全部通过（0 失败，0 警告） |
+| 纯逻辑编译 + 测试 | 10 个纯逻辑源文件在 Swift 6.1（Linux）下编译通过；32 项 XCTest 全部通过（0 失败，0 警告） |
 | IPA 打包脚本 | `bash -n` 语法检查通过；Linux 下会按设计提示“必须在 macOS 上运行” |
 | GitHub Actions 工作流 | YAML 可解析；Linux 检查作业成功；macOS 运行器在 2026-12-31 因 GitHub 容量不足持续排队并被取消，未产出 IPA |
-| iOS Release 归档编译（Codemagic / Xcode 27.2） | **成功**：arm64 Release archive；最新提交 `b8f6f5e`（地图实时轨迹只保留最新 10 点）编译成功并生成 IPA |
-| IPA 文件 | **已生成**：最新版 Codemagic 产物 `TuJi-iOS-unsigned.ipa`（377.71 KB）；本机下载于 `C:\Users\ianzh\Downloads\TuJi-iOS-unsigned.ipa`（386,780 字节，SHA-256 `6D1D788DDE98437C5AA809C7E3ED584A763CDA3F08C6751563081FF7A92D79EC`，MD5 `aee7f03c2b9e4f4a2565cea3984a44b5`），未提交进仓库 |
+| iOS Release 归档编译（Codemagic / Xcode 27.2） | **成功**：arm64 Release archive；最新提交 `51be630`（版本 `1.0.1`、build 2）编译成功并生成 IPA |
+| IPA 文件 | **已生成**：最新版 Codemagic 产物 `TuJi-iOS-unsigned.ipa`（379.57 KB）；本机下载于 `C:\Users\ianzh\Downloads\TuJi-iOS-unsigned.ipa`（388,680 字节，SHA-256 `FA94B85E0E8C91B6865F13499024D3A834977235F1C445417FA469C40B3537E0`，MD5 `7596c5cd90562d83efcce25b9913d138`），未提交进仓库 |
 | iOS 模拟器 XCTest | 未执行（Codemagic 工作流为构建 IPA 设置了 `SKIP_TESTS=1`） |
-| iPad 真机安装 | **成功**：Sideloadly v0.80 用免费 Apple ID 将最新版写入 iPad（iPadOS 17.7.12）；记录时间为 2027-01-01 00:01:30，bundle `com.lanting.tuji.<TeamID>`，无错误；免费签名重新计算 7 天有效期 |
+| iPad 真机安装 | **成功**：Sideloadly v0.80 用免费 Apple ID 将 `1.0.1` build 2 写入 iPad（iPadOS 17.7.12）；记录时间为 2027-01-01 07:07:51，bundle `com.lanting.tuji.<TeamID>`，无错误；免费签名重新计算 7 天有效期 |
 | iPad 功能运行回归 | 尚未完成：地图、GNSS/IMU、后台记录、权限和文件功能仍需在 iPad 上逐项确认 |
 
 因此，这个文件夹现在包含“已通过云端 Xcode 编译、已生成 IPA 并安装到一台 iPad 的工程”。Xcode 模拟器测试和真机功能回归仍建议补做；它们不影响已经确认的 TXT 格式、逻辑测试和构建结果。
