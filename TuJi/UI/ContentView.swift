@@ -48,7 +48,11 @@ struct ContentView: View {
         }
         .onAppear { engine.startMonitoring() }
         .onChange(of: scenePhase) { phase in
-            if phase == .active { engine.refreshLocationState() }
+            if phase == .active {
+                engine.refreshLocationState()
+                engine.requestFreshLocation()
+                resyncMap()
+            }
         }
         .onChange(of: engine.savedSummary?.id) { newID in
             guard newID != nil, let summary = engine.savedSummary else { return }
