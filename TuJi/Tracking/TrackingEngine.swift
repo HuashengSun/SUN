@@ -89,7 +89,8 @@ final class TrackingEngine: NSObject, ObservableObject {
 
     private let tickIntervalSeconds = 0.1
     private let trackMinimumDistanceMeters = 0.25
-    private let maxTrackPoints = 600
+    // The live trail is a short visual tail; complete samples remain in the TXT log.
+    private let maxTrackPoints = 60
     private let maxImportBytes = 35_000_000
 
     init(mapBridge: MapBridge) {
@@ -509,8 +510,11 @@ final class TrackingEngine: NSObject, ObservableObject {
     }
 
     private func handleAttitudeUpdated(nowUptime: Double) {
+        // CoreMotion delivers attitude at 50 Hz. Keep that cadence for logging, but do not publish
+        // SwiftUI state here: every @Published change invalidates ContentView and its map host, and
+        // hundreds of updates per second starve WKWebView. onTick() publishes the latest attitude
+        // at 10 Hz instead.
         maybeAppendSampleIfDue(nowUptime: nowUptime)
-        updateDerived(nowUptime: nowUptime)
     }
 
     private static func accuracyCode(_ accuracy: CMMagneticFieldCalibrationAccuracy) -> Int {
@@ -752,15 +756,17 @@ final class TrackingEngine: NSObject, ObservableObject {
 
     private func updateDerived(nowUptime: Double) {
         let gAge = latestFix.map { ageMillis(now: nowUptime, then: $0.elapsedUptimeSeconds) }
-        gnssAgeMillis = gAge
-        gnssValid = gAge != nil && gAge! <= gnssValidWindowMillis
+        if gnssAgeMillis != gAge { gnssAgeMillis = gAge }
+        let newGnssValid = gAge != nil && gAge! <= gnssValidWindowMillis
+        if gnssValid != newGnssValid { gnssValid = newGnssValid }
 
+        var newImu: ImuDisplay?
         if let attitude = latestAttitude {
             let age = ageMillis(now: nowUptime, then: attitude.elapsedUptimeSeconds)
             let yawTrue: Double? = declinationDegrees.map {
                 AttitudeCalculator.normalizeHeading(attitude.yawMagneticDegrees + $0)
             }
-            imu = ImuDisplay(
+            newImu = ImuDisplay(
                 pitchDegrees: attitude.pitchDegrees,
                 rollDegrees: attitude.rollDegrees,
                 yawMagneticDegrees: attitude.yawMagneticDegrees,
@@ -770,13 +776,13 @@ final class TrackingEngine: NSObject, ObservableObject {
                 accuracy: attitude.sensorAccuracy,
                 ageMillis: age
             )
-            imuValid = age <= imuValidWindowMillis
-        } else {
-            imu = nil
-            imuValid = false
         }
+        if imu != newImu { imu = newImu }
+        let newImuValid = newImu.map { $0.ageMillis <= imuValidWindowMillis } ?? false
+        if imuValid != newImuValid { imuValid = newImuValid }
         if recording {
-            durationMillis = max(0, ageMillis(now: nowUptime, then: recordStartUptime))
+            let elapsed = max(0, ageMillis(now: nowUptime, then: recordStartUptime))
+            if durationMillis != elapsed { durationMillis = elapsed }
         }
     }
 
@@ -936,7 +942,8 @@ extension TrackingEngine: CLLocationManagerDelegate {
         let trueHeading = newHeading.trueHeading
         let magneticHeading = newHeading.magneticHeading
         declinationDegrees = AttitudeCalculator.normalizeSignedDegrees(trueHeading - magneticHeading)
-        updateDerived(nowUptime: systemUptime())
+        // Heading callbacks can be frequent while rotating. onTick() publishes declination to the
+        // UI at 10 Hz, so there is no need to invalidate SwiftUI from this callback.
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
