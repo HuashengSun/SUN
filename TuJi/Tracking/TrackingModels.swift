@@ -3,6 +3,8 @@ import Foundation
 /// Freshness thresholds shared by the live UI and the TXT writer.
 let gnssValidWindowMillis: Int64 = 5_000
 let imuValidWindowMillis: Int64 = 1_500
+/// Fallback attitude is only valid when accel and magnetometer samples are no more than this apart.
+let imuSourceFreshWindowMillis: Int64 = 500
 
 struct Quaternion: Equatable {
     let w: Double
