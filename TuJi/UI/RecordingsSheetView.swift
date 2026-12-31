@@ -236,6 +236,7 @@ private struct RecordingRowView: View {
     }
 
     private var metaText: String {
-        "\(TimeFormat.listTime(file.modified)) · \(DisplayFormat.fileSize(file.sizeBytes))"
+        let modifiedMillis = Int64((file.modified.timeIntervalSince1970 * 1_000.0).rounded())
+        return "\(TimeFormat.listTime(modifiedMillis)) · \(DisplayFormat.fileSize(file.sizeBytes))"
     }
 }
