@@ -299,10 +299,17 @@ APPLE_GNSS_IMU/
 ### 采集与显示
 
 - 引擎在 `ProcessInfo.processInfo.systemUptime` 单调时钟上计算 GNSS/IMU 年龄和记录时长，避免系统时间调整影响“多久前更新”和 `elapsed_ms`。
-- CoreLocation 使用最佳精度、无距离过滤、`pausesLocationUpdatesAutomatically=false`；每次有效定位到达后立即发布到界面，并按需写入 TXT。
-- CoreMotion `deviceMotion` 以 50 Hz 更新，姿态到达即发布；`xMagneticNorthZVertical` 参考系下四元数按 `q_ENU = q_z(+90°) ⊗ q_CoreMotion` 转换，再得到俯仰/横滚/航向。若设备不支持该参考系，则回退为加速度计+磁力计并记录 `imu_source=accel_magnetometer`。
+- CoreLocation 使用最佳精度、无距离过滤、`pausesLocationUpdatesAutomatically=false`；每次有效定位到达后更新引擎状态并按需写入 TXT。地图桥接对位置和轨迹更新另行合帧，避免高频重绘阻塞主线程。
+- CoreMotion `deviceMotion` 以 50 Hz 更新，姿态计算和 TXT 快照保持该采样率，但 SwiftUI 发布由 10 Hz 的 `onTick()` 统一完成，避免 50 Hz 回调反复刷新整页界面；`xMagneticNorthZVertical` 参考系下四元数按 `q_ENU = q_z(+90°) ⊗ q_CoreMotion` 转换，再得到俯仰/横滚/航向。若设备不支持该参考系，则回退为加速度计+磁力计并记录 `imu_source=accel_magnetometer`。
 - TXT 写文件时同步刷新，定时器只负责决定何时取最新快照；因此显示频率（随传感器）与保存频率（0.2–10 秒）相互独立。主线程短暂卡顿后不会补造带虚假时间戳的行。
 - 记录中修改间隔时以修改时刻重新计算下一次写入时间；`nextLogUptime = 当前单调时间 + 新间隔`。
+
+### 地图与界面流畅度
+
+- 实时轨迹线只保留最新 60 个定位点，超过后丢弃最旧点；完整数据仍按保存间隔写入 TXT，历史轨迹回放不受此显示上限影响。
+- 原生到 JavaScript 的位置更新最多 10 Hz，轨迹 `setPath` 最多 4 Hz；同一时间段内只发送最新快照。地图页未就绪时待执行队列最多保留 60 条，超出丢弃最旧指令；实时位置和轨迹按类型覆盖，不会在页面就绪时集中回放旧更新。
+- 定位标记改为静态半透明光晕，移除了无限循环 CSS 动画；相同位置不重复居中，航向未变化不重设角度，精度变化小于 0.05 m 不重设精度圆半径。
+- `@Published` 的 GNSS/IMU 状态仅在值变化时发布；IMU 仍以 50 Hz 采样，但界面上的角度、年龄和卡片文字以 10 Hz 刷新。
 
 ### 权限与记录可靠性
 
