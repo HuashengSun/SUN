@@ -39,11 +39,7 @@ struct ContentView: View {
                         Text(permissionAlertMessage)
                     }
 
-                if horizontalSizeClass == .regular {
-                    regularLayout
-                } else {
-                    compactLayout
-                }
+                adaptiveLayout
             }
         }
         .onAppear { engine.startMonitoring() }
@@ -73,7 +69,9 @@ struct ContentView: View {
         .sheet(item: $activeSheet) { sheet in
             switch sheet {
             case .interval:
-                IntervalPickerSheet()
+                IntervalPickerSheet(initialMillis: engine.activeIntervalMillis) { millis in
+                    engine.updateSaveInterval(millis)
+                }
             case .files:
                 RecordingsSheetView()
             case .saved(let summary):
@@ -103,97 +101,84 @@ struct ContentView: View {
 
     // MARK: Layouts
 
-    private var compactLayout: some View {
-        VStack(spacing: 0) {
-            MapCardView(mapHeight: 300)
-                .padding(.horizontal, 14)
-                .padding(.top, 12)
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(spacing: 12) {
-                    if engine.loadedTrack != nil { TimelineCardView() }
-                    recordCard
-                    GnssCardView()
-                    ImuCardView()
-                    footer
-                }
-                .padding(.horizontal, 14)
-                .padding(.top, 12)
-                .padding(.bottom, 24)
-            }
-        }
-    }
-
-    private var regularLayout: some View {
+    /// One stable view tree for every device orientation and size class. Switching to a different
+    /// portrait/landscape branch made SwiftUI dismantle the WKWebView and create a new one while the
+    /// old coordinator's detach callback could clear the new bridge, losing the marker and freezing
+    /// the map. `AnyLayout` changes only the layout container, so the same web view instance (and
+    /// its DOM/SDK state) survives every rotation.
+    private var adaptiveLayout: some View {
         GeometryReader { proxy in
-            if proxy.size.width > proxy.size.height {
-                landscapeLayout(size: proxy.size)
-            } else {
-                portraitLayout(size: proxy.size)
+            let isRegular = horizontalSizeClass == .regular
+            let isLandscape = isRegular && proxy.size.width > proxy.size.height
+            let layout: AnyLayout = isLandscape
+                ? AnyLayout(HStackLayout(alignment: .top, spacing: 14))
+                : AnyLayout(VStackLayout(spacing: isRegular ? 12 : 0))
+
+            layout {
+                mapColumn(isRegular: isRegular, isLandscape: isLandscape, size: proxy.size)
+                cardsColumn(isRegular: isRegular, isLandscape: isLandscape)
             }
+            .padding(.horizontal, isRegular ? 18 : 0)
+            .padding(.top, isRegular ? 12 : 0)
+            .frame(maxWidth: isRegular ? 1_180 : .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
     }
 
-    /// iPad landscape: keep two columns and let the map fill the left column height.
-    private func landscapeLayout(size: CGSize) -> some View {
-        let timelineReserve: CGFloat = engine.loadedTrack != nil ? 214 : 0
-        let mapHeight = max(280, size.height - 36 - timelineReserve)
-
-        return HStack(alignment: .top, spacing: 14) {
-            VStack(spacing: 12) {
-                MapCardView(mapHeight: mapHeight)
-                if engine.loadedTrack != nil { TimelineCardView() }
-                Spacer(minLength: 0)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(spacing: 12) {
-                    recordCard
-                    GnssCardView()
-                    ImuCardView()
-                    footer
-                }
-                .padding(.bottom, 24)
-                .frame(maxWidth: .infinity, alignment: .top)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    /// The map is always the first child of the first layout column, keeping its structural
+    /// identity regardless of orientation, history mode, or compact/regular size class.
+    private func mapColumn(isRegular: Bool, isLandscape: Bool, size: CGSize) -> some View {
+        let mapHeight: CGFloat
+        if !isRegular {
+            mapHeight = 300
+        } else if isLandscape {
+            let timelineReserve: CGFloat = engine.loadedTrack != nil ? 214 : 0
+            mapHeight = max(280, size.height - 36 - timelineReserve)
+        } else {
+            // Record card plus the side-by-side GNSS/IMU row need about 450pt; a timeline adds ~210pt.
+            let cardsReserve: CGFloat = 450 + (engine.loadedTrack != nil ? 210 : 0)
+            mapHeight = max(260, min(680, size.height - cardsReserve - 36))
         }
-        .padding(.horizontal, 18)
-        .padding(.top, 12)
-        .frame(maxWidth: 1_180)
-        .frame(maxWidth: .infinity)
-    }
-
-    /// iPad portrait: a full-width map, then a two-column card dashboard that fills the rest of
-    /// the screen. This avoids the large empty bottom area of a short, content-sized two-column
-    /// layout and gives the map the full tablet width.
-    private func portraitLayout(size: CGSize) -> some View {
-        // Record card plus the side-by-side GNSS/IMU row need about 450pt; a timeline adds ~210pt.
-        let cardsReserve: CGFloat = 450 + (engine.loadedTrack != nil ? 210 : 0)
-        let mapHeight = max(260, min(680, size.height - cardsReserve - 36))
 
         return VStack(spacing: 12) {
             MapCardView(mapHeight: mapHeight)
+                .padding(.horizontal, isRegular ? 0 : 14)
+                .padding(.top, isRegular ? 0 : 12)
+            if isLandscape, engine.loadedTrack != nil {
+                TimelineCardView()
+            }
+            if isLandscape {
+                Spacer(minLength: 0)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: isLandscape ? .infinity : nil, alignment: .top)
+    }
 
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(spacing: 12) {
-                    if engine.loadedTrack != nil { TimelineCardView() }
-                    recordCard
+    private func cardsColumn(isRegular: Bool, isLandscape: Bool) -> some View {
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(spacing: 12) {
+                if !isLandscape, engine.loadedTrack != nil {
+                    TimelineCardView()
+                }
+                recordCard
+                if isRegular, !isLandscape {
                     HStack(alignment: .top, spacing: 12) {
                         GnssCardView()
                             .frame(maxWidth: .infinity, alignment: .top)
                         ImuCardView()
                             .frame(maxWidth: .infinity, alignment: .top)
                     }
-                    footer
+                } else {
+                    GnssCardView()
+                    ImuCardView()
                 }
-                .padding(.bottom, 24)
+                footer
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .padding(.horizontal, isRegular ? 0 : 14)
+            .padding(.top, isRegular ? 0 : 12)
+            .padding(.bottom, 24)
+            .frame(maxWidth: .infinity, alignment: .top)
         }
-        .padding(.horizontal, 18)
-        .padding(.top, 12)
-        .frame(maxWidth: 1_180)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
