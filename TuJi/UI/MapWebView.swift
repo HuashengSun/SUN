@@ -58,7 +58,7 @@ struct MapWebView: UIViewRepresentable {
     static func dismantleUIView(_ uiView: WKWebView, coordinator: Coordinator) {
         uiView.navigationDelegate = nil
         uiView.configuration.userContentController.removeScriptMessageHandler(forName: "tuji")
-        coordinator.bridge.detach()
+        coordinator.bridge.detach(uiView)
     }
 
     private static let nativeBridgeScript = """
