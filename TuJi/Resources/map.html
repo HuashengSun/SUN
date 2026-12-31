@@ -530,7 +530,7 @@
             return pointIndex;
         }
 
-        function exitLoadedTrackInternal(recenterToLive) {
+        function exitLoadedTrackInternal() {
             var wasLoaded = loadedMode;
             loadedMode = false;
             if (loadedPolyline) {
@@ -554,16 +554,14 @@
                 polyline.setMap(null);
                 polylineOnMap = false;
             }
+            follow = true;
             if (!marker) {
                 initialPositioned = false;
-                follow = true;
-                notifyFollow();
-            } else if (recenterToLive) {
-                follow = true;
+            } else {
                 // Recentring must preserve whatever zoom the user (or a loaded track) selected.
                 map.setCenter(marker.getPosition(), true);
-                notifyFollow();
             }
+            notifyFollow();
             if (wasLoaded) bridge('onLoadedTrackChanged', false);
         }
 
@@ -716,7 +714,7 @@
             recenter: function () {
                 if (!ready) return;
                 if (loadedMode) {
-                    exitLoadedTrackInternal(true);
+                    exitLoadedTrackInternal();
                     return;
                 }
                 if (!marker) return;
@@ -738,7 +736,7 @@
                 return loadedPath.length;
             },
             exitLoadedTrack: function () {
-                if (ready) exitLoadedTrackInternal(false);
+                if (ready) exitLoadedTrackInternal();
             },
             isLoadedTrack: function () {
                 return loadedMode;
