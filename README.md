@@ -13,7 +13,7 @@
 > - `project.pbxproj` 通过 `pbxproj` 解析器读取，识别到 `TuJi` 与 `TuJiTests` 两个 target；
 > - 工程内 26 个 App 源文件和 5 个测试文件、3 个资源引用齐全。
 > - 把不依赖 UIKit/SwiftUI/CoreLocation/CoreMotion 的 10 个逻辑源文件在 WSL 的 **Swift 6.1（Linux）** 下实际编译，并运行 30 项 XCTest：**30 项全部通过，0 警告**。
-> - 2026-12-31 通过 **Codemagic 云端 Mac mini M2（Xcode 27.2）** 完成 iOS Release arm64 归档编译，生成 `TuJi-iOS-unsigned.ipa`（约 376 KB），并用 Sideloadly v0.80 配合免费 Apple ID 安装到 iPad（iPadOS 17.7.11）。免费签名有效期约 7 天。随后根据实机截图改进了 iPad 竖屏/横屏看板布局（提交 `494c5bb`、`6ae917b`），新版 IPA 已再次签名并覆盖安装到同一台 iPad。之后又完成地图恢复修复（提交 `8070c5e`、`e2ff6de`、`3309342`、`ec2d7da`）与卫星数说明（`8b0f302`），最新 IPA 已通过 Xcode 云端编译并下载；截至本文更新时 iPad 的 USB 连接已断开，最新版覆盖安装待重新连接后进行。
+> - 2026-12-31 通过 **Codemagic 云端 Mac mini M2（Xcode 27.2）** 完成 iOS Release arm64 归档编译，生成 `TuJi-iOS-unsigned.ipa`（约 376 KB），并用 Sideloadly v0.80 配合免费 Apple ID 安装到 iPad（iPadOS 17.7.11）。免费签名有效期约 7 天。随后根据实机截图改进了 iPad 竖屏/横屏看板布局（提交 `494c5bb`、`6ae917b`），新版 IPA 已再次签名并覆盖安装到同一台 iPad。之后又完成地图恢复修复（提交 `8070c5e`、`e2ff6de`、`3309342`、`ec2d7da`）与卫星数说明（`8b0f302`），最新 IPA 已通过 Xcode 云端编译，并于 11:51 再次签名、覆盖安装到同一台 iPad。
 >
 > **仍需注意**：尚未运行 Xcode 模拟器 XCTest；虽然已安装到 iPad，但还没在真机上完成地图加载、GNSS/IMU 采集、锁屏后台记录、文件分享/导入和权限弹窗的完整功能回归。GitHub-hosted macOS 运行器在当前时段因容量不足无法分配，改用 Codemagic 后构建成功。首次编译暴露并修复了 `RecordingsSheetView` 中 `Date` 传给 `listTime(Int64)` 的类型错误（提交 `97c15d9`）。
 
@@ -48,7 +48,7 @@
 ## 功能
 
 - **实时地图**：高德标准地图/卫星影像切换，地图内双指缩放、双击缩放、左侧 `+ / −` 按钮；拖动地图后停止自动跟随，右下角变为“回到位置”；回到位置只居中，不重置缩放级别。
-- **地图卡顿恢复**：App 回到前台时主动重发最新定位、实时轨迹和历史回放进度，并重启连续定位订阅以触发新的初始定位；有效定位超过 20 秒未更新时，前台最多每 30 秒恢复一次订阅（首次定位搜索期间不反复重启）。WKWebView 内容进程被系统回收时自动重载本地地图页，待页面就绪后重放当前状态。拖动过地图后右下角显示“回到位置”，此时地图不再自动平移，这是暂停跟随而不是卡死。
+- **地图卡顿恢复**：App 回到前台时主动重发最新定位、实时轨迹和历史回放进度，并重启连续定位订阅以触发新的初始定位；有效定位超过 20 秒未更新时，最多每 30 秒恢复一次订阅（首次定位搜索期间不反复重启）。WKWebView 内容进程被系统回收时自动重载本地地图页，待页面就绪后重放当前状态。拖动过地图后右下角显示“回到位置”，此时地图不再自动平移，这是暂停跟随而不是卡死。
 - **地图手势不被页面抢占**：iPhone 上地图固定在上方，下方数据区独立滚动；iPad 竖屏使用通栏地图 + 下方可滚动的卡片看板，iPad 横屏使用左侧通高地图 + 右侧可滚动卡片。地图卡片不嵌在页面 ScrollView 中，因此拖动地图不会带动页面。
 - **GNSS 数据卡片**：左侧经度 `LON`、右侧纬度 `LAT`，经纬度 7 位小数，高度 1 位、速度 2 位、方向 1 位；显示水平精度和“X 秒前更新”，超过 5 秒显示过期提示。卡片底部明确标注“卫星数：iOS 系统不提供”，不伪造 0 或估算值。TXT 列顺序仍为先纬度后经度。
 - **IMU 姿态卡片**：姿态仪 + `PITCH / ROLL / YAW` 三行；约定为“顶部抬起为正、左侧抬起为正、顺时针为正”。固定三行说明 + 104pt 固定宽度更新时间，避免数字变化导致布局抖动。
@@ -361,7 +361,7 @@ App 不集成统计、广告或登录；记录的 TXT 保存在本机 App 沙盒
 | iOS Release 归档编译（Codemagic / Xcode 27.2） | **成功**：arm64 Release archive；最新提交 `3f324a8` 再次编译成功并生成 IPA |
 | IPA 文件 | **已生成**：最新版 Codemagic 产物 `TuJi-iOS-unsigned.ipa`（376.85 KB）；本机下载于 `C:\Users\ianzh\Downloads\TuJi-iOS-unsigned.ipa`（385,890 字节，SHA-256 `1FABBCFF24ABB0105A04D9E8E2B97CFC047A1F2000B26C51288296C842DC2314`，MD5 `833aedac9d857a0888cc36dc406c1315`），未提交进仓库。二进制内已确认包含新增的卫星数说明 |
 | iOS 模拟器 XCTest | 未执行（Codemagic 工作流为构建 IPA 设置了 `SKIP_TESTS=1`） |
-| iPad 真机安装 | **此前版本成功，最新版待重连安装**：Sideloadly v0.80 用免费 Apple ID 将布局改进版写入 iPad，Sideloadly 记录 bundle `com.lanting.tuji.<TeamID>` 且无错误；最新 IPA 已载入 Sideloadly，但设备列表显示“未检测到设备”，需要用户重新连接并解锁 iPad 后才能覆盖安装 |
+| iPad 真机安装 | **成功**：Sideloadly v0.80 用免费 Apple ID 将最新版写入 iPad；记录时间为 11:51:06，bundle `com.lanting.tuji.<TeamID>`，无错误；免费签名重新计算 7 天有效期 |
 | iPad 功能运行回归 | 尚未完成：地图、GNSS/IMU、后台记录、权限和文件功能仍需在 iPad 上逐项确认 |
 
 因此，这个文件夹现在包含“已通过云端 Xcode 编译、已生成 IPA 并安装到一台 iPad 的工程”。Xcode 模拟器测试和真机功能回归仍建议补做；它们不影响已经确认的 TXT 格式、逻辑测试和构建结果。
