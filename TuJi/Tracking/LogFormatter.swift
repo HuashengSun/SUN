@@ -53,7 +53,7 @@ enum LogFormatter {
         lines.append("# 记录开始本地时间: \(TimeFormat.localIso(meta.startedUtcMillis, timeZone: zone))")
         lines.append("# 初始保存间隔: 每 \(RecordInterval.secondsLabel(meta.logIntervalMillis)) 秒（约 \(RecordInterval.frequencyLabel(meta.logIntervalMillis)) Hz）写入一行同步快照（系统定时器，非硬实时）")
         lines.append("# save_interval_ms 为写入该行时生效的保存间隔（毫秒）；记录中修改保存间隔后立即重新计时，从下一保存时刻起按新间隔写入")
-        lines.append("# 开始记录时立即写入首行（elapsed_ms=0），之后按当前保存间隔写入；界面显示在收到新数据时即时刷新，不受保存间隔限制")
+        lines.append("# 开始记录时立即写入首行（elapsed_ms=0），之后按当前保存间隔写入；传感器按原生频率采样，界面约10Hz刷新，不受保存间隔限制")
         lines.append("# 坐标系: WGS84；latitude_deg/longitude_deg 为十进制度，altitude_m 为椭球高(m)")
         lines.append("# GNSS 来源: iOS CoreLocation（系统可能融合 Wi-Fi/蜂窝辅助定位，不等同于纯 GNSS 原始观测）；speed_mps 为 m/s，bearing_deg 为真北顺时针方向(°)")
         lines.append("# satellite 字段: iOS 未提供公开的卫星计数接口，因此 satellites_used/satellites_visible 留空")
@@ -69,7 +69,7 @@ enum LogFormatter {
         lines.append("# imu_accuracy: 姿态传感器精度代码（3=高，2=中，1=低，0=不可靠或回退算法）")
         lines.append("# 有效性: gnss_valid=1 表示最近\(gnssValidWindowMillis) ms内收到有效定位；imu_valid=1 表示最近\(imuValidWindowMillis) ms内收到姿态")
         lines.append("# 对应有效性为0时，其数据字段留空，不会用旧数据填充")
-        lines.append("# 原始陀螺仪/加速度计字段为采样时刻最近一次硬件读数；有效性为0时同样留空")
+        lines.append("# 原始陀螺仪/加速度计字段仅在姿态有效且该传感器最近1.5秒内有更新时填写；对应传感器过期时留空")
         lines.append("# local_time 为手机本地时间(ISO 8601含偏移)，utc_time 为UTC，elapsed_ms 为自记录开始的单调时长")
         lines.append(csvHeader)
         return lines.joined(separator: "\n") + "\n"
