@@ -13,7 +13,7 @@
 > - `project.pbxproj` 通过 `pbxproj` 解析器读取，识别到 `TuJi` 与 `TuJiTests` 两个 target；
 > - 工程内 26 个 App 源文件和 5 个测试文件、3 个资源引用齐全。
 > - 把不依赖 UIKit/SwiftUI/CoreLocation/CoreMotion 的 10 个逻辑源文件在 WSL 的 **Swift 6.1（Linux）** 下实际编译，并运行 30 项 XCTest：**30 项全部通过，0 警告**。
-> - 2026-12-31 通过 **Codemagic 云端 Mac mini M2（Xcode 27.2）** 完成 iOS Release arm64 归档编译，生成 `TuJi-iOS-unsigned.ipa`（约 376 KB），并用 Sideloadly v0.80 配合免费 Apple ID 安装到 iPad（iPadOS 17.7.11）。免费签名有效期约 7 天。随后根据实机截图改进了 iPad 竖屏/横屏看板布局（提交 `494c5bb`、`6ae917b`），新版 IPA 已再次签名并覆盖安装到同一台 iPad。之后又完成地图恢复修复（提交 `8070c5e`、`e2ff6de`、`3309342`、`ec2d7da`）与卫星数说明（`8b0f302`），最新 IPA 已通过 Xcode 云端编译，并于 11:51 再次签名、覆盖安装到同一台 iPad。
+> - 2026-12-31 通过 **Codemagic 云端 Mac mini M2（Xcode 27.2）** 完成 iOS Release arm64 归档编译，生成 `TuJi-iOS-unsigned.ipa`（约 379 KB），并用 Sideloadly v0.80 配合免费 Apple ID 安装到 iPad。免费签名有效期约 7 天。随后根据实机截图改进了 iPad 竖屏/横屏看板布局（提交 `494c5bb`、`6ae917b`），新版 IPA 已再次签名并覆盖安装到同一台 iPad。之后又完成地图恢复修复（提交 `8070c5e`、`e2ff6de`、`3309342`、`ec2d7da`）与卫星数说明（`8b0f302`），并于 11:51 覆盖安装。针对“仍然有点卡”的反馈，进一步完成 CoreMotion 界面发布降频、实时轨迹只保留最新 60 点、地图指令合帧与最多 60 条待执行队列等优化（提交 `7748c17`、`2fa1fa9`、`3cc317d`，文档 `d9dcacc`）；该版本已通过云端编译，于 13:33 覆盖安装到 iPad（iPadOS 17.7.12）。
 >
 > **仍需注意**：尚未运行 Xcode 模拟器 XCTest；虽然已安装到 iPad，但还没在真机上完成地图加载、GNSS/IMU 采集、锁屏后台记录、文件分享/导入和权限弹窗的完整功能回归。GitHub-hosted macOS 运行器在当前时段因容量不足无法分配，改用 Codemagic 后构建成功。首次编译暴露并修复了 `RecordingsSheetView` 中 `Date` 传给 `listTime(Int64)` 的类型错误（提交 `97c15d9`）。
 
@@ -365,10 +365,10 @@ App 不集成统计、广告或登录；记录的 TXT 保存在本机 App 沙盒
 | 纯逻辑编译 + 测试 | 10 个纯逻辑源文件在 Swift 6.1（Linux）下编译通过；30 项 XCTest 全部通过（0 失败，0 警告） |
 | IPA 打包脚本 | `bash -n` 语法检查通过；Linux 下会按设计提示“必须在 macOS 上运行” |
 | GitHub Actions 工作流 | YAML 可解析；Linux 检查作业成功；macOS 运行器在 2026-12-31 因 GitHub 容量不足持续排队并被取消，未产出 IPA |
-| iOS Release 归档编译（Codemagic / Xcode 27.2） | **成功**：arm64 Release archive；最新提交 `3f324a8` 再次编译成功并生成 IPA |
-| IPA 文件 | **已生成**：最新版 Codemagic 产物 `TuJi-iOS-unsigned.ipa`（376.85 KB）；本机下载于 `C:\Users\ianzh\Downloads\TuJi-iOS-unsigned.ipa`（385,890 字节，SHA-256 `1FABBCFF24ABB0105A04D9E8E2B97CFC047A1F2000B26C51288296C842DC2314`，MD5 `833aedac9d857a0888cc36dc406c1315`），未提交进仓库。二进制内已确认包含新增的卫星数说明 |
+| iOS Release 归档编译（Codemagic / Xcode 27.2） | **成功**：arm64 Release archive；性能优化提交 `d9dcacc` 编译成功并生成 IPA |
+| IPA 文件 | **已生成**：最新版 Codemagic 产物 `TuJi-iOS-unsigned.ipa`（379.45 KB）；本机下载于 `C:\Users\ianzh\Downloads\TuJi-iOS-unsigned.ipa`（388,555 字节，SHA-256 `8E60C438958F314C049606C5939F47D65B5D4A8D68BA3FA8C84462E29FC00AF4`，MD5 `c6ef9ab018ad8243d276c76812b2447c`），未提交进仓库。已校验新 `map.html` 包含静态光晕与定位去重逻辑，且 App 二进制仍包含卫星数说明 |
 | iOS 模拟器 XCTest | 未执行（Codemagic 工作流为构建 IPA 设置了 `SKIP_TESTS=1`） |
-| iPad 真机安装 | **成功**：Sideloadly v0.80 用免费 Apple ID 将最新版写入 iPad；记录时间为 11:51:06，bundle `com.lanting.tuji.<TeamID>`，无错误；免费签名重新计算 7 天有效期 |
+| iPad 真机安装 | **成功**：Sideloadly v0.80 用免费 Apple ID 将性能优化版写入 iPad（iPadOS 17.7.12）；记录时间为 13:33:14，bundle `com.lanting.tuji.<TeamID>`，无错误；免费签名重新计算 7 天有效期 |
 | iPad 功能运行回归 | 尚未完成：地图、GNSS/IMU、后台记录、权限和文件功能仍需在 iPad 上逐项确认 |
 
 因此，这个文件夹现在包含“已通过云端 Xcode 编译、已生成 IPA 并安装到一台 iPad 的工程”。Xcode 模拟器测试和真机功能回归仍建议补做；它们不影响已经确认的 TXT 格式、逻辑测试和构建结果。
