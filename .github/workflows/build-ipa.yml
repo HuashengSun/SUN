@@ -1,0 +1,33 @@
+name: Build unsigned iPad IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build on macOS runner
+    runs-on: macos-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Archive and package unsigned IPA
+        env:
+          SIGN: "0"
+          SKIP_TESTS: "1"
+        run: bash tools/build_ipa.sh
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TuJi-iOS-unsigned-ipa
+          path: build/ipa/TuJi-iOS-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14

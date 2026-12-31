@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0A3A33">
+    <title>途迹 · 高德实时地图</title>
+    <style>
+        :root {
+            --ink: #152A24;
+            --muted: #60736C;
+            --teal: #0C7C70;
+            --accent: #F25C3D;
+            --map-bg: #E8EFEA;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: var(--map-bg);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        #map {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--map-bg);
+        }
+
+        #tujiLoading {
+            position: absolute;
+            inset: 0;
+            z-index: 90;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            background: var(--map-bg);
+            color: var(--muted);
+            font-size: 12px;
+            letter-spacing: 0.02em;
+        }
+
+        #tujiLoading .ring {
+            width: 24px;
+            height: 24px;
+            border: 2.5px solid rgba(12, 124, 112, 0.18);
+            border-top-color: var(--teal);
+            border-radius: 50%;
+            animation: tujiSpin 0.9s linear infinite;
+        }
+
+        #tujiError {
+            position: absolute;
+            inset: 0;
+            z-index: 100;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 28px;
+            text-align: center;
+            background:
+                radial-gradient(circle at 50% 30%, rgba(220, 239, 234, 0.9), transparent 55%),
+                #F2F5F1;
+            color: var(--ink);
+        }
+
+        #tujiError .badge {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: #DCEFEA;
+            color: var(--teal);
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        #tujiError .title {
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        #tujiError .detail {
+            max-width: 250px;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.6;
+            white-space: pre-line;
+        }
+
+        #tujiRetry {
+            margin-top: 3px;
+            padding: 9px 20px;
+            border: 0;
+            border-radius: 20px;
+            background: var(--teal);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 700;
+            font-family: inherit;
+        }
+
+        #tujiRetry:active {
+            opacity: 0.8;
+        }
+
+        /* Live marker. AMap rotates this whole element using Marker.setAngle(heading). */
+        .tuji-marker-root {
+            position: relative;
+            width: 46px;
+            height: 46px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+
+        .tuji-halo {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 46px;
+            height: 46px;
+            margin: -23px 0 0 -23px;
+            border-radius: 50%;
+            background: rgba(242, 92, 61, 0.24);
+            animation: tujiPulse 2.2s ease-out infinite;
+        }
+
+        .tuji-pin {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            border: 3px solid #fff;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 5px 14px rgba(22, 42, 36, 0.32);
+        }
+
+        .tuji-arrow {
+            width: 0;
+            height: 0;
+            margin-top: -1px;
+            border-left: 4.5px solid transparent;
+            border-right: 4.5px solid transparent;
+            border-bottom: 10px solid #fff;
+        }
+
+        /* Current position while scrubbing a historical track; live marker stays separate. */
+        .tuji-history-point {
+            width: 22px;
+            height: 22px;
+            box-sizing: border-box;
+            border: 3px solid #fff;
+            border-radius: 50%;
+            background: #2563EB;
+            box-shadow: 0 2px 9px rgba(10, 58, 51, 0.42);
+        }
+
+        @keyframes tujiSpin {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes tujiPulse {
+            0% { transform: scale(0.55); opacity: 0.75; }
+            75%, 100% { transform: scale(1.35); opacity: 0; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .tuji-halo { animation: none; opacity: 0.35; }
+            #tujiLoading .ring { animation-duration: 2.4s; }
+        }
+
+        /* Keep the map's own controls clear of the WebView's rounded base. */
+        .amap-scalecontrol {
+            margin-bottom: 8px !important;
+        }
+
+        /* The scale label sits directly on map tiles; give every glyph a white halo. */
+        .amap-scalecontrol .amap-scale-text {
+            color: #111 !important;
+            font-weight: 600 !important;
+            text-shadow:
+                -1px -1px 0 #fff,
+                 0   -1px 0 #fff,
+                 1px -1px 0 #fff,
+                -1px  0   0 #fff,
+                 1px  0   0 #fff,
+                -1px  1px 0 #fff,
+                 0    1px 0 #fff,
+                 1px  1px 0 #fff,
+                 0    0   2px #fff !important;
+        }
+    </style>
+</head>
+<body>
+<div id="map" aria-label="高德实时地图"></div>
+
+<div id="tujiLoading" role="status" aria-live="polite">
+    <div class="ring"></div>
+    <div>正在加载高德地图…</div>
+</div>
+
+<div id="tujiError" role="alert">
+    <div class="badge">!</div>
+    <div class="title">高德地图暂时无法加载</div>
+    <div class="detail" id="tujiErrorDetail">请检查手机网络后重试。GNSS 与姿态数据仍会在后台正常采集。</div>
+    <button id="tujiRetry" type="button">重新加载地图</button>
+</div>
+
+<script>
+    (function () {
+        'use strict';
+
+        // Follow zoom after the first fix: 16 shows roughly twice the ground area of zoom 17.
+        var FOLLOW_ZOOM = 16;
+        var ready = false;
+        var failed = false;
+
+        var map = null;
+        var marker = null;
+        var accuracyCircle = null;
+        var polyline = null;
+        var polylineOnMap = false;
+        var livePath = [];
+        var loadedPolyline = null;
+        var loadedPath = [];
+        var loadedHistoryMarker = null;
+        var loadedPointIndex = -1;
+        var loadedMode = false;
+        var satelliteLayer = null;
+        var roadNetLayer = null;
+        var satelliteMode = false;
+        var follow = true;
+        var initialPositioned = false;
+        var lastHeading = null;
+        var lastAccuracy = null;
+        var pendingTrack = null;
+        var pendingLive = null;
+        var pendingClear = false;
+
+        var loadingEl = document.getElementById('tujiLoading');
+        var errorEl = document.getElementById('tujiError');
+        var errorDetailEl = document.getElementById('tujiErrorDetail');
+        var retryEl = document.getElementById('tujiRetry');
+
+        function bridge(name, arg) {
+            try {
+                var b = window.TujiNative;
+                if (b && typeof b[name] === 'function') {
+                    if (typeof arg === 'undefined') b[name]();
+                    else b[name](arg);
+                }
+            } catch (ignored) {
+                // The map remains usable when opened in a plain browser for preview/testing.
+            }
+        }
+
+        function notifyFollow() {
+            bridge('onFollowChanged', !!follow);
+        }
+
+        function showFailure(detail) {
+            if (ready || failed) return;
+            failed = true;
+            if (loadingEl) loadingEl.style.display = 'none';
+            if (errorDetailEl && detail) {
+                errorDetailEl.textContent = '请检查手机网络后重试。GNSS 与姿态数据仍会在后台正常采集。\n（' + detail + '）';
+            }
+            if (errorEl) errorEl.style.display = 'flex';
+            bridge('onMapError', String(detail || 'map unavailable'));
+        }
+
+        window.__tujiFail = showFailure;
+        window.__tujiInit = init;
+        window.__tujiReady = false;
+
+        if (retryEl) {
+            retryEl.addEventListener('click', function () {
+                location.reload();
+            });
+        }
+
+        window.addEventListener('error', function (event) {
+            if (!ready) showFailure(event && event.message ? event.message : 'script error');
+        }, true);
+
+        // If the external SDK is slow or unreachable, leave the loading state and offer a retry.
+        setTimeout(function () {
+            if (!ready) showFailure('加载超时');
+        }, 15000);
+
+        function hidLoading() {
+            if (loadingEl) loadingEl.style.display = 'none';
+        }
+
+        function validPosition(position) {
+            return Array.isArray(position) && position.length >= 2 &&
+                isFinite(position[0]) && isFinite(position[1]) &&
+                Math.abs(position[1]) <= 90 && Math.abs(position[0]) <= 180;
+        }
+
+        function init() {
+            if (ready || failed) return;
+            if (!window.AMap) {
+                showFailure('高德地图脚本未就绪');
+                return;
+            }
+            try {
+                map = new AMap.Map('map', {
+                    resizeEnable: true,
+                    viewMode: '2D',
+                    zoom: 4.6,
+                    center: [105.2, 35.8],
+                    dragEnable: true,
+                    zoomEnable: true,
+                    doubleClickZoom: true,
+                    scrollWheel: true,
+                    keyboardEnable: false,
+                    jogEnable: false,
+                    animateEnable: true,
+                    showLabel: true
+                });
+
+                map.addControl(new AMap.Scale({ position: 'LB' }));
+
+                map.on('dragstart', function () {
+                    if (marker && follow) {
+                        follow = false;
+                        notifyFollow();
+                    }
+                });
+
+                // AMap JS 1.4.x handles touch drags through its own canvas; this capture listener
+                // is a second, event-order-independent way to detect a one-finger pan.
+                var touchStart = null;
+                var mapEl = document.getElementById('map');
+                mapEl.addEventListener('touchstart', function (event) {
+                    if (event.touches && event.touches.length === 1) {
+                        touchStart = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+                    } else {
+                        touchStart = null;
+                    }
+                }, { passive: true, capture: true });
+                mapEl.addEventListener('touchmove', function (event) {
+                    if (!touchStart || !marker || !follow || !event.touches || event.touches.length !== 1) return;
+                    var t = event.touches[0];
+                    if (Math.hypot(t.clientX - touchStart.x, t.clientY - touchStart.y) > 10) {
+                        touchStart = null;
+                        follow = false;
+                        notifyFollow();
+                    }
+                }, { passive: true, capture: true });
+
+                ready = true;
+                window.__tujiReady = true;
+                hidLoading();
+                flushPending();
+                bridge('onMapReady');
+                bridge('onMapTypeChanged', satelliteMode);
+            } catch (error) {
+                failed = false;
+                showFailure(error && error.message ? error.message : String(error));
+            }
+        }
+
+        function flushPending() {
+            if (pendingTrack !== null) {
+                var track = pendingTrack;
+                pendingTrack = null;
+                applyTrack(track);
+            }
+            if (pendingClear) {
+                pendingClear = false;
+                clearMarkerInternal();
+            }
+            if (pendingLive !== null) {
+                var live = pendingLive;
+                pendingLive = null;
+                applyLive(live.lng, live.lat, live.heading, live.accuracy, live.hasHeading);
+            }
+        }
+
+        function normalizePath(points) {
+            var path = [];
+            if (Array.isArray(points)) {
+                for (var i = 0; i < points.length; i++) {
+                    var point = points[i];
+                    if (validPosition(point)) {
+                        path.push([Number(point[0]), Number(point[1])]);
+                    }
+                }
+            }
+            return path;
+        }
+
+        function ensureLivePolyline() {
+            if (polyline) return;
+            polyline = new AMap.Polyline({
+                path: livePath,
+                strokeColor: '#0C7C70',
+                strokeWeight: 5,
+                strokeOpacity: 0.9,
+                isOutline: true,
+                outlineColor: '#FFFFFF',
+                borderWeight: 2,
+                lineJoin: 'round',
+                lineCap: 'round',
+                showDir: true,
+                dirColor: '#FFFFFF',
+                zIndex: 100,
+                bubble: true
+            });
+        }
+
+        function applyTrack(points) {
+            if (!ready) {
+                pendingTrack = points;
+                return;
+            }
+            var path = normalizePath(points);
+            livePath = path;
+            if (path.length >= 2) {
+                ensureLivePolyline();
+                polyline.setPath(path);
+                // While a historical file is displayed the live polyline is kept hidden; it
+                // resumes as soon as the user exits the loaded-track view or starts recording.
+                if (!loadedMode && !polylineOnMap) {
+                    polyline.setMap(map);
+                    polylineOnMap = true;
+                }
+            } else if (polyline && polylineOnMap) {
+                polyline.setMap(null);
+                polylineOnMap = false;
+            }
+        }
+
+        function showLoadedTrackInternal(points) {
+            if (!ready) return false;
+            var path = normalizePath(points);
+            if (path.length < 2) return false;
+            loadedPath = path;
+            if (!loadedPolyline) {
+                loadedPolyline = new AMap.Polyline({
+                    path: path,
+                    strokeColor: '#2563EB',
+                    strokeWeight: 5,
+                    strokeOpacity: 0.95,
+                    isOutline: true,
+                    outlineColor: '#FFFFFF',
+                    borderWeight: 2,
+                    lineJoin: 'round',
+                    lineCap: 'round',
+                    showDir: true,
+                    dirColor: '#FFFFFF',
+                    zIndex: 105,
+                    bubble: true
+                });
+            } else {
+                loadedPolyline.setPath(path);
+            }
+            loadedPolyline.setMap(map);
+            loadedMode = true;
+            if (polyline && polylineOnMap) {
+                polyline.setMap(null);
+                polylineOnMap = false;
+            }
+            follow = false;
+            initialPositioned = true;
+            notifyFollow();
+            try {
+                map.setFitView([loadedPolyline], true, [38, 54, 60, 38], 17);
+            } catch (fitError) {
+                // Fall back to centring the first point if this AMap build rejects setFitView.
+                map.setZoomAndCenter(FOLLOW_ZOOM, path[Math.floor(path.length / 2)], true);
+            }
+            setLoadedTrackProgressInternal(path.length - 1);
+            bridge('onLoadedTrackChanged', true);
+            return true;
+        }
+
+        function setLoadedTrackProgressInternal(index) {
+            if (!ready || !loadedMode || loadedPath.length === 0) return -1;
+            var lastIndex = loadedPath.length - 1;
+            var numeric = Number(index);
+            if (!isFinite(numeric)) numeric = lastIndex;
+            var pointIndex = Math.max(0, Math.min(lastIndex, Math.floor(numeric)));
+            var prefix = loadedPath.slice(0, pointIndex + 1);
+            if (loadedPolyline) {
+                if (prefix.length >= 2) {
+                    loadedPolyline.setPath(prefix);
+                    loadedPolyline.setMap(map);
+                } else {
+                    loadedPolyline.setPath([]);
+                    loadedPolyline.setMap(null);
+                }
+            }
+            loadedPointIndex = pointIndex;
+            var position = loadedPath[pointIndex];
+            if (!loadedHistoryMarker) {
+                loadedHistoryMarker = new AMap.Marker({
+                    map: map,
+                    position: position,
+                    offset: new AMap.Pixel(-11, -11),
+                    zIndex: 155,
+                    bubble: true,
+                    content: '<div class="tuji-history-point"></div>'
+                });
+            } else {
+                loadedHistoryMarker.setPosition(position);
+                loadedHistoryMarker.setMap(map);
+            }
+            return pointIndex;
+        }
+
+        function exitLoadedTrackInternal(recenterToLive) {
+            var wasLoaded = loadedMode;
+            loadedMode = false;
+            if (loadedPolyline) {
+                loadedPolyline.setMap(null);
+                loadedPolyline = null;
+            }
+            if (loadedHistoryMarker) {
+                loadedHistoryMarker.setMap(null);
+                loadedHistoryMarker = null;
+            }
+            loadedPath = [];
+            loadedPointIndex = -1;
+            if (livePath.length >= 2) {
+                ensureLivePolyline();
+                polyline.setPath(livePath);
+                if (!polylineOnMap) {
+                    polyline.setMap(map);
+                    polylineOnMap = true;
+                }
+            } else if (polyline && polylineOnMap) {
+                polyline.setMap(null);
+                polylineOnMap = false;
+            }
+            if (!marker) {
+                initialPositioned = false;
+                follow = true;
+                notifyFollow();
+            } else if (recenterToLive) {
+                follow = true;
+                // Recentring must preserve whatever zoom the user (or a loaded track) selected.
+                map.setCenter(marker.getPosition(), true);
+                notifyFollow();
+            }
+            if (wasLoaded) bridge('onLoadedTrackChanged', false);
+        }
+
+        function createMarker(position) {
+            marker = new AMap.Marker({
+                map: map,
+                position: position,
+                offset: new AMap.Pixel(-23, -23),
+                zIndex: 160,
+                bubble: true,
+                content: '<div class="tuji-marker-root">' +
+                    '<div class="tuji-halo"></div>' +
+                    '<div class="tuji-pin"><span class="tuji-arrow"></span></div>' +
+                    '</div>'
+            });
+        }
+
+        function applyLive(lng, lat, heading, accuracy, hasHeading) {
+            if (!ready) {
+                pendingLive = { lng: lng, lat: lat, heading: heading, accuracy: accuracy, hasHeading: hasHeading };
+                return;
+            }
+            var position = [Number(lng), Number(lat)];
+            if (!validPosition(position)) return;
+
+            var numericHeading = (hasHeading && heading !== null && isFinite(Number(heading))) ? Number(heading) : null;
+            var numericAccuracy = (accuracy !== null && isFinite(Number(accuracy)) && Number(accuracy) > 0) ? Number(accuracy) : null;
+
+            if (!marker) {
+                createMarker(position);
+                if (!loadedMode) {
+                    follow = true;
+                    notifyFollow();
+                }
+            } else {
+                marker.setPosition(position);
+            }
+
+            if (typeof marker.setAngle === 'function') {
+                marker.setAngle(numericHeading !== null ? numericHeading : 0);
+            }
+            lastHeading = numericHeading;
+            lastAccuracy = numericAccuracy;
+
+            if (numericAccuracy !== null) {
+                if (!accuracyCircle) {
+                    accuracyCircle = new AMap.Circle({
+                        center: position,
+                        radius: Math.max(numericAccuracy, 0.5),
+                        strokeColor: '#0C7C70',
+                        strokeWeight: 1,
+                        strokeOpacity: 0.45,
+                        fillColor: '#0C7C70',
+                        fillOpacity: 0.10,
+                        zIndex: 90,
+                        bubble: true
+                    });
+                } else {
+                    accuracyCircle.setCenter(position);
+                    accuracyCircle.setRadius(Math.max(numericAccuracy, 0.5));
+                }
+                if (!accuracyCircle.getMap || !accuracyCircle.getMap()) {
+                    accuracyCircle.setMap(map);
+                }
+            } else if (accuracyCircle) {
+                accuracyCircle.setMap(null);
+            }
+
+            if (!initialPositioned) {
+                // First fix of this map page: zoom from the national overview to street level.
+                if (!loadedMode) {
+                    map.setZoomAndCenter(FOLLOW_ZOOM, position, true);
+                    // AMap 1.4.x may still ease its camera on some WebViews; this immediate centre
+                    // call guarantees the live marker is centred on the very first fix.
+                    map.setCenter(position, true);
+                    initialPositioned = true;
+                }
+            } else if (follow && !loadedMode) {
+                map.setCenter(position, true);
+            }
+        }
+
+        function clearMarkerInternal() {
+            if (marker) {
+                marker.setMap(null);
+                marker = null;
+            }
+            if (accuracyCircle) {
+                accuracyCircle.setMap(null);
+            }
+            initialPositioned = false;
+            follow = true;
+            notifyFollow();
+        }
+
+        function setMapMode(satellite) {
+            if (!ready) return false;
+            var next = !!satellite;
+            if (next === satelliteMode) return satelliteMode;
+            try {
+                if (next) {
+                    if (!satelliteLayer) {
+                        satelliteLayer = new AMap.TileLayer.Satellite({ zIndex: 20 });
+                    }
+                    if (!roadNetLayer) {
+                        roadNetLayer = new AMap.TileLayer.RoadNet({ zIndex: 21 });
+                    }
+                    satelliteLayer.setMap(map);
+                    roadNetLayer.setMap(map);
+                } else {
+                    if (satelliteLayer) satelliteLayer.setMap(null);
+                    if (roadNetLayer) roadNetLayer.setMap(null);
+                }
+                satelliteMode = next;
+                bridge('onMapTypeChanged', satelliteMode);
+            } catch (error) {
+                // Keep the button and layers consistent if a layer fails to start on a device.
+                if (satelliteLayer) satelliteLayer.setMap(satelliteMode ? map : null);
+                if (roadNetLayer) roadNetLayer.setMap(satelliteMode ? map : null);
+                bridge('onMapTypeChanged', satelliteMode);
+            }
+            return satelliteMode;
+        }
+
+        window.TujiMap = {
+            isReady: function () { return ready; },
+            setTrack: function (points) {
+                if (!ready) {
+                    pendingTrack = points;
+                    return;
+                }
+                applyTrack(points);
+            },
+            updateLive: function (lng, lat, heading, accuracy, hasHeading) {
+                applyLive(lng, lat, heading, accuracy, hasHeading);
+            },
+            clearMarker: function () {
+                if (!ready) {
+                    pendingClear = true;
+                    return;
+                }
+                clearMarkerInternal();
+            },
+            recenter: function () {
+                if (!ready) return;
+                if (loadedMode) {
+                    exitLoadedTrackInternal(true);
+                    return;
+                }
+                if (!marker) return;
+                follow = true;
+                // "回到位置" only recentres; it must not reset the user's zoom level.
+                map.setCenter(marker.getPosition(), true);
+                notifyFollow();
+            },
+            showLoadedTrack: function (points) {
+                return showLoadedTrackInternal(points);
+            },
+            setLoadedTrackProgress: function (index) {
+                return setLoadedTrackProgressInternal(index);
+            },
+            getLoadedTrackProgress: function () {
+                return loadedPointIndex;
+            },
+            getLoadedTrackPointCount: function () {
+                return loadedPath.length;
+            },
+            exitLoadedTrack: function () {
+                if (ready) exitLoadedTrackInternal(false);
+            },
+            isLoadedTrack: function () {
+                return loadedMode;
+            },
+            zoomIn: function () {
+                if (!ready) return false;
+                var next = Math.min(20, Number(map.getZoom()) + 1);
+                map.setZoom(next, true);
+                return next;
+            },
+            zoomOut: function () {
+                if (!ready) return false;
+                var next = Math.max(3, Number(map.getZoom()) - 1);
+                map.setZoom(next, true);
+                return next;
+            },
+            getZoom: function () {
+                return ready ? Number(map.getZoom()) : null;
+            },
+            toggleMapType: function () {
+                return setMapMode(!satelliteMode);
+            },
+            setMapType: function (satellite) {
+                return setMapMode(!!satellite);
+            },
+            isSatellite: function () {
+                return satelliteMode;
+            }
+        };
+    })();
+</script>
+
+<script
+    src="https://webapi.amap.com/maps?v=1.4.15&plugin=AMap.Scale"
+    onerror="window.__tujiFail && window.__tujiFail('高德地图脚本加载失败')"></script>
+
+<script>
+    if (window.__tujiInit) {
+        window.__tujiInit();
+    } else if (window.__tujiFail) {
+        window.__tujiFail('高德地图初始化脚本缺失');
+    }
+</script>
+</body>
+</html>

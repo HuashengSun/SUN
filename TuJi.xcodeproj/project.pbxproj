@@ -1,0 +1,580 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		9A30621941EDCFAFFA079B44 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FBF3AA34AB580E3E206D79B /* AppTheme.swift */; };
+		96806152A0AEEB4B70AAF2E6 /* TuJiApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE8401CA431693293C2784A6 /* TuJiApp.swift */; };
+		B4D5E7D7EC987EB2C75B3460 /* CoordinateConverter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A910996C3F9A09C64E3AA016 /* CoordinateConverter.swift */; };
+		E421F02FA22EF0C2ECB067C6 /* AttitudeCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E8C1D8C0EB77884A482CDBE /* AttitudeCalculator.swift */; };
+		486BB1AD94764BC3E7C0277A /* GnssLogWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77EC23661ECD78B07100B965 /* GnssLogWriter.swift */; };
+		0CBF660B718C04A811C9C07D /* LogFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01EAAB40F79501AB0E343B4A /* LogFormatter.swift */; };
+		A2AE3BFDCC79266CAAF47A53 /* RecordInterval.swift in Sources */ = {isa = PBXBuildFile; fileRef = F175FAE6484C0E74D353491B /* RecordInterval.swift */; };
+		1DC96FF700855A8B13AAD26D /* RecordingsRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A418C030580EB14A20878AB /* RecordingsRepository.swift */; };
+		98A18ACABE01CE718ADA74F2 /* TimeFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = C14ECE6300E76FE5F1C64BB5 /* TimeFormat.swift */; };
+		FD152EDA5D11806C1FA390B4 /* TrackTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA03A51F1718B94EB6EA91B7 /* TrackTimeline.swift */; };
+		111F5AF5547D398AB55944B4 /* TrackingEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 068C34055386444A23A7AD74 /* TrackingEngine.swift */; };
+		19AE726C7152791AB1D2E3AC /* TrackingModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4797BA0854D5231807640F9A /* TrackingModels.swift */; };
+		4C15455AF0991369DFB32CFF /* TrajectoryFileParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = C027CBC5424C7538B89EEE0C /* TrajectoryFileParser.swift */; };
+		557BDCECD89D8D69E3959D61 /* AttitudeDialView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9972605FD13CBE13F88DDA8C /* AttitudeDialView.swift */; };
+		B7683AB2380DE3FB1EEDAF98 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0568B4C9FF20D751268120A /* ContentView.swift */; };
+		D72EF6E0E9C6CE571451104D /* GnssCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56302B589A73C86F5B9B9347 /* GnssCardView.swift */; };
+		38AF57C175BFAE723C86486C /* ImuCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B318BC98B2D5E3531AC8ED48 /* ImuCardView.swift */; };
+		F700773F150B5CA8B5E7E7F3 /* IntervalPickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC04599E340A280A147A8B12 /* IntervalPickerSheet.swift */; };
+		7C959A8FE8E0AB1AB7016207 /* MapBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65432FE62E6C1A276BD4E2A5 /* MapBridge.swift */; };
+		FD08DE5C31F975FF9047EFC5 /* MapCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54F21709639CB1A44CAC6B8F /* MapCardView.swift */; };
+		3CE873E966C9C0C1AF13B90F /* MapWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7B97BD4B8C8F6B89A16E529 /* MapWebView.swift */; };
+		34141DE09F256B84162AEE90 /* RecordCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B59D6443E0F760A4003A576 /* RecordCardView.swift */; };
+		D5F2EFD95EEDDD326F3981BD /* RecordingsSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24B346765D7017A66AF1967F /* RecordingsSheetView.swift */; };
+		D289897B041B59E19B3EA7A6 /* SavedSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D76C09B1BD8ADE34466694E /* SavedSheetView.swift */; };
+		0404CD65A5B200C45AF54161 /* SupportViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDF487A87367FFE0B783EF28 /* SupportViews.swift */; };
+		4D0E940B0643CC69473E4537 /* TimelineCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD3FA10D07F0C7F2DB4B99D0 /* TimelineCardView.swift */; };
+		828E2C0FD95566B93C7BD82B /* map.html in Resources */ = {isa = PBXBuildFile; fileRef = 45A5D1C8183582060C4654D5 /* map.html */; };
+		429C898E10B9D915B0560879 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 15C4F5E19E88EDC04FB97D27 /* Assets.xcassets */; };
+		666A9648D7A9630C763F08D9 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 7552CBA0FE3AA9E55683BC7B /* PrivacyInfo.xcprivacy */; };
+		EB04BAD10E543A2ECCEC64E3 /* AttitudeCalculatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3161C61481839C78E30ECE70 /* AttitudeCalculatorTests.swift */; };
+		94F541062DF1E1EAD936627C /* CoordinateConverterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BD732E1E6472975DBB3CD17 /* CoordinateConverterTests.swift */; };
+		5F923316FA787DFEE672C6F4 /* LogFormatterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBD1194105533CFA375B8772 /* LogFormatterTests.swift */; };
+		343EA13B05C2ABBBBDA30A78 /* RecordIntervalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70A192317F5E8FDE1079E4B3 /* RecordIntervalTests.swift */; };
+		2EBF04E5177F970F94693561 /* TrackParsingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24747FE1B949069815DE5579 /* TrackParsingTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		34FD9F0AAB104332F3EE3348 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E3435DDA2687639586BF0B70;
+			remoteInfo = TuJi;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		4FBF3AA34AB580E3E206D79B /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
+		DE8401CA431693293C2784A6 /* TuJiApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TuJiApp.swift; sourceTree = "<group>"; };
+		A910996C3F9A09C64E3AA016 /* CoordinateConverter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoordinateConverter.swift; sourceTree = "<group>"; };
+		3E8C1D8C0EB77884A482CDBE /* AttitudeCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttitudeCalculator.swift; sourceTree = "<group>"; };
+		77EC23661ECD78B07100B965 /* GnssLogWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GnssLogWriter.swift; sourceTree = "<group>"; };
+		01EAAB40F79501AB0E343B4A /* LogFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogFormatter.swift; sourceTree = "<group>"; };
+		F175FAE6484C0E74D353491B /* RecordInterval.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordInterval.swift; sourceTree = "<group>"; };
+		8A418C030580EB14A20878AB /* RecordingsRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingsRepository.swift; sourceTree = "<group>"; };
+		C14ECE6300E76FE5F1C64BB5 /* TimeFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeFormat.swift; sourceTree = "<group>"; };
+		FA03A51F1718B94EB6EA91B7 /* TrackTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackTimeline.swift; sourceTree = "<group>"; };
+		068C34055386444A23A7AD74 /* TrackingEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackingEngine.swift; sourceTree = "<group>"; };
+		4797BA0854D5231807640F9A /* TrackingModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackingModels.swift; sourceTree = "<group>"; };
+		C027CBC5424C7538B89EEE0C /* TrajectoryFileParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrajectoryFileParser.swift; sourceTree = "<group>"; };
+		9972605FD13CBE13F88DDA8C /* AttitudeDialView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttitudeDialView.swift; sourceTree = "<group>"; };
+		E0568B4C9FF20D751268120A /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		56302B589A73C86F5B9B9347 /* GnssCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GnssCardView.swift; sourceTree = "<group>"; };
+		B318BC98B2D5E3531AC8ED48 /* ImuCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImuCardView.swift; sourceTree = "<group>"; };
+		CC04599E340A280A147A8B12 /* IntervalPickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntervalPickerSheet.swift; sourceTree = "<group>"; };
+		65432FE62E6C1A276BD4E2A5 /* MapBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapBridge.swift; sourceTree = "<group>"; };
+		54F21709639CB1A44CAC6B8F /* MapCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapCardView.swift; sourceTree = "<group>"; };
+		F7B97BD4B8C8F6B89A16E529 /* MapWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapWebView.swift; sourceTree = "<group>"; };
+		7B59D6443E0F760A4003A576 /* RecordCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordCardView.swift; sourceTree = "<group>"; };
+		24B346765D7017A66AF1967F /* RecordingsSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingsSheetView.swift; sourceTree = "<group>"; };
+		0D76C09B1BD8ADE34466694E /* SavedSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedSheetView.swift; sourceTree = "<group>"; };
+		BDF487A87367FFE0B783EF28 /* SupportViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportViews.swift; sourceTree = "<group>"; };
+		FD3FA10D07F0C7F2DB4B99D0 /* TimelineCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineCardView.swift; sourceTree = "<group>"; };
+		3161C61481839C78E30ECE70 /* AttitudeCalculatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttitudeCalculatorTests.swift; sourceTree = "<group>"; };
+		4BD732E1E6472975DBB3CD17 /* CoordinateConverterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoordinateConverterTests.swift; sourceTree = "<group>"; };
+		EBD1194105533CFA375B8772 /* LogFormatterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogFormatterTests.swift; sourceTree = "<group>"; };
+		70A192317F5E8FDE1079E4B3 /* RecordIntervalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordIntervalTests.swift; sourceTree = "<group>"; };
+		24747FE1B949069815DE5579 /* TrackParsingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackParsingTests.swift; sourceTree = "<group>"; };
+		45A5D1C8183582060C4654D5 /* map.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = map.html; sourceTree = "<group>"; };
+		15C4F5E19E88EDC04FB97D27 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		7552CBA0FE3AA9E55683BC7B /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		C5A36A48E062BE1E6B113F56 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		84337AD8D27FCD69AF2C4FC2 /* TuJi.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TuJi.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		DFDED23FA58339F9273F6C84 /* TuJiTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TuJiTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		6EFAB1ECC0D092E20FE51FCD /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		35F1006C97E0D485FB4F1132 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		518DA81DB9B99529C0C0AEBE = {
+			isa = PBXGroup;
+			children = (
+				79F87D22B03034514270BD98 /* TuJi */,
+				8C73C397DD19FC8652AA94DC /* TuJiTests */,
+				2F3A6B1E78F896718625FF06 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		2F3A6B1E78F896718625FF06 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				84337AD8D27FCD69AF2C4FC2 /* TuJi.app */,
+				DFDED23FA58339F9273F6C84 /* TuJiTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		79F87D22B03034514270BD98 /* TuJi */ = {
+			isa = PBXGroup;
+			children = (
+				91FED2D43A095ED39FC91C81 /* App */,
+				78E599254FAD6D6D46BFF517 /* Geo */,
+				254B5D42FA00185C6AA7AFB4 /* Tracking */,
+				5C4BC604D0CCB872CA863CC8 /* UI */,
+				2327756DC59D1E415A7FA9A6 /* Resources */,
+			);
+			path = TuJi;
+			sourceTree = "<group>";
+		};
+		91FED2D43A095ED39FC91C81 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				4FBF3AA34AB580E3E206D79B /* AppTheme.swift */,
+				DE8401CA431693293C2784A6 /* TuJiApp.swift */,
+				C5A36A48E062BE1E6B113F56 /* Info.plist */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		78E599254FAD6D6D46BFF517 /* Geo */ = {
+			isa = PBXGroup;
+			children = (
+				A910996C3F9A09C64E3AA016 /* CoordinateConverter.swift */,
+			);
+			path = Geo;
+			sourceTree = "<group>";
+		};
+		254B5D42FA00185C6AA7AFB4 /* Tracking */ = {
+			isa = PBXGroup;
+			children = (
+				3E8C1D8C0EB77884A482CDBE /* AttitudeCalculator.swift */,
+				77EC23661ECD78B07100B965 /* GnssLogWriter.swift */,
+				01EAAB40F79501AB0E343B4A /* LogFormatter.swift */,
+				F175FAE6484C0E74D353491B /* RecordInterval.swift */,
+				8A418C030580EB14A20878AB /* RecordingsRepository.swift */,
+				C14ECE6300E76FE5F1C64BB5 /* TimeFormat.swift */,
+				FA03A51F1718B94EB6EA91B7 /* TrackTimeline.swift */,
+				068C34055386444A23A7AD74 /* TrackingEngine.swift */,
+				4797BA0854D5231807640F9A /* TrackingModels.swift */,
+				C027CBC5424C7538B89EEE0C /* TrajectoryFileParser.swift */,
+			);
+			path = Tracking;
+			sourceTree = "<group>";
+		};
+		5C4BC604D0CCB872CA863CC8 /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				9972605FD13CBE13F88DDA8C /* AttitudeDialView.swift */,
+				E0568B4C9FF20D751268120A /* ContentView.swift */,
+				56302B589A73C86F5B9B9347 /* GnssCardView.swift */,
+				B318BC98B2D5E3531AC8ED48 /* ImuCardView.swift */,
+				CC04599E340A280A147A8B12 /* IntervalPickerSheet.swift */,
+				65432FE62E6C1A276BD4E2A5 /* MapBridge.swift */,
+				54F21709639CB1A44CAC6B8F /* MapCardView.swift */,
+				F7B97BD4B8C8F6B89A16E529 /* MapWebView.swift */,
+				7B59D6443E0F760A4003A576 /* RecordCardView.swift */,
+				24B346765D7017A66AF1967F /* RecordingsSheetView.swift */,
+				0D76C09B1BD8ADE34466694E /* SavedSheetView.swift */,
+				BDF487A87367FFE0B783EF28 /* SupportViews.swift */,
+				FD3FA10D07F0C7F2DB4B99D0 /* TimelineCardView.swift */,
+			);
+			path = UI;
+			sourceTree = "<group>";
+		};
+		2327756DC59D1E415A7FA9A6 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				45A5D1C8183582060C4654D5 /* map.html */,
+				15C4F5E19E88EDC04FB97D27 /* Assets.xcassets */,
+				7552CBA0FE3AA9E55683BC7B /* PrivacyInfo.xcprivacy */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		8C73C397DD19FC8652AA94DC /* TuJiTests */ = {
+			isa = PBXGroup;
+			children = (
+				3161C61481839C78E30ECE70 /* AttitudeCalculatorTests.swift */,
+				4BD732E1E6472975DBB3CD17 /* CoordinateConverterTests.swift */,
+				EBD1194105533CFA375B8772 /* LogFormatterTests.swift */,
+				70A192317F5E8FDE1079E4B3 /* RecordIntervalTests.swift */,
+				24747FE1B949069815DE5579 /* TrackParsingTests.swift */,
+			);
+			path = TuJiTests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		E3435DDA2687639586BF0B70 /* TuJi */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1D97B77EAD2380603A3F2A82 /* Build configuration list for PBXNativeTarget "TuJi" */;
+			buildPhases = (
+				4821909E9BF9E73E471FEA84 /* Sources */,
+				6EFAB1ECC0D092E20FE51FCD /* Frameworks */,
+				F667297ED3AB90EAC07798D4 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TuJi;
+			productName = TuJi;
+			productReference = 84337AD8D27FCD69AF2C4FC2 /* TuJi.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A700229C3AC2DAE057FE5B27 /* TuJiTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0F471B4923D46E58DCE40A0E /* Build configuration list for PBXNativeTarget "TuJiTests" */;
+			buildPhases = (
+				D3B6D4B6799995BE6A7BCB75 /* Sources */,
+				35F1006C97E0D485FB4F1132 /* Frameworks */,
+				6D500EBBE8103AB1D9AC843C /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AE6F897E25D6817EBA23A3C8 /* PBXTargetDependency */,
+			);
+			name = TuJiTests;
+			productName = TuJiTests;
+			productReference = DFDED23FA58339F9273F6C84 /* TuJiTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		46F86FAA6BBF9AC94A7E4595 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					E3435DDA2687639586BF0B70 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+					A700229C3AC2DAE057FE5B27 = {
+						CreatedOnToolsVersion = 15.0;
+						TestTargetID = E3435DDA2687639586BF0B70;
+					};
+				};
+			};
+			buildConfigurationList = 1F4E3D13C2320EDA50221924 /* Build configuration list for PBXProject "TuJi" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 518DA81DB9B99529C0C0AEBE;
+			productRefGroup = 2F3A6B1E78F896718625FF06 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				E3435DDA2687639586BF0B70 /* TuJi */,
+				A700229C3AC2DAE057FE5B27 /* TuJiTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		F667297ED3AB90EAC07798D4 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				828E2C0FD95566B93C7BD82B /* map.html in Resources */,
+				429C898E10B9D915B0560879 /* Assets.xcassets in Resources */,
+				666A9648D7A9630C763F08D9 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6D500EBBE8103AB1D9AC843C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		4821909E9BF9E73E471FEA84 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9A30621941EDCFAFFA079B44 /* AppTheme.swift in Sources */,
+				96806152A0AEEB4B70AAF2E6 /* TuJiApp.swift in Sources */,
+				B4D5E7D7EC987EB2C75B3460 /* CoordinateConverter.swift in Sources */,
+				E421F02FA22EF0C2ECB067C6 /* AttitudeCalculator.swift in Sources */,
+				486BB1AD94764BC3E7C0277A /* GnssLogWriter.swift in Sources */,
+				0CBF660B718C04A811C9C07D /* LogFormatter.swift in Sources */,
+				A2AE3BFDCC79266CAAF47A53 /* RecordInterval.swift in Sources */,
+				1DC96FF700855A8B13AAD26D /* RecordingsRepository.swift in Sources */,
+				98A18ACABE01CE718ADA74F2 /* TimeFormat.swift in Sources */,
+				FD152EDA5D11806C1FA390B4 /* TrackTimeline.swift in Sources */,
+				111F5AF5547D398AB55944B4 /* TrackingEngine.swift in Sources */,
+				19AE726C7152791AB1D2E3AC /* TrackingModels.swift in Sources */,
+				4C15455AF0991369DFB32CFF /* TrajectoryFileParser.swift in Sources */,
+				557BDCECD89D8D69E3959D61 /* AttitudeDialView.swift in Sources */,
+				B7683AB2380DE3FB1EEDAF98 /* ContentView.swift in Sources */,
+				D72EF6E0E9C6CE571451104D /* GnssCardView.swift in Sources */,
+				38AF57C175BFAE723C86486C /* ImuCardView.swift in Sources */,
+				F700773F150B5CA8B5E7E7F3 /* IntervalPickerSheet.swift in Sources */,
+				7C959A8FE8E0AB1AB7016207 /* MapBridge.swift in Sources */,
+				FD08DE5C31F975FF9047EFC5 /* MapCardView.swift in Sources */,
+				3CE873E966C9C0C1AF13B90F /* MapWebView.swift in Sources */,
+				34141DE09F256B84162AEE90 /* RecordCardView.swift in Sources */,
+				D5F2EFD95EEDDD326F3981BD /* RecordingsSheetView.swift in Sources */,
+				D289897B041B59E19B3EA7A6 /* SavedSheetView.swift in Sources */,
+				0404CD65A5B200C45AF54161 /* SupportViews.swift in Sources */,
+				4D0E940B0643CC69473E4537 /* TimelineCardView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D3B6D4B6799995BE6A7BCB75 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EB04BAD10E543A2ECCEC64E3 /* AttitudeCalculatorTests.swift in Sources */,
+				94F541062DF1E1EAD936627C /* CoordinateConverterTests.swift in Sources */,
+				5F923316FA787DFEE672C6F4 /* LogFormatterTests.swift in Sources */,
+				343EA13B05C2ABBBBDA30A78 /* RecordIntervalTests.swift in Sources */,
+				2EBF04E5177F970F94693561 /* TrackParsingTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		AE6F897E25D6817EBA23A3C8 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E3435DDA2687639586BF0B70 /* TuJi */;
+			targetProxy = 34FD9F0AAB104332F3EE3348 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		92E165A9035A603BE73D2E62 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+				"DEBUG=1",
+				"$(inherited)",
+			);
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		E1D3BBA94590957B0374D6E9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = s;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+				"DEBUG=1",
+				"$(inherited)",
+			);
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = NO;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		82000B87E0EC13AD7FD6DA43 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = TuJi/App/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+				"$(inherited)",
+				"@executable_path/Frameworks",
+			);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lanting.tuji;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		16ACE556BD5CA3C51FD3F043 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = TuJi/App/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+				"$(inherited)",
+				"@executable_path/Frameworks",
+			);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lanting.tuji;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		90F4E5D4D3BBBEA0FD776229 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lanting.tuji.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TuJi.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/TuJi";
+			};
+			name = Debug;
+		};
+		FD26A3177CD7F198D7EFE79E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lanting.tuji.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TuJi.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/TuJi";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		1F4E3D13C2320EDA50221924 /* Build configuration list for PBXProject "TuJi" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				92E165A9035A603BE73D2E62 /* Debug */,
+				E1D3BBA94590957B0374D6E9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		1D97B77EAD2380603A3F2A82 /* Build configuration list for PBXNativeTarget "TuJi" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				82000B87E0EC13AD7FD6DA43 /* Debug */,
+				16ACE556BD5CA3C51FD3F043 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0F471B4923D46E58DCE40A0E /* Build configuration list for PBXNativeTarget "TuJiTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				90F4E5D4D3BBBEA0FD776229 /* Debug */,
+				FD26A3177CD7F198D7EFE79E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+}

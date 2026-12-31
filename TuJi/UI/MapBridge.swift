@@ -1,0 +1,184 @@
+import Combine
+import Foundation
+import WebKit
+
+/// Owns the native side of the WKWebView <-> AMap JS bridge.
+///
+/// Commands issued before the page reports ready are queued and replayed. A `loadedTrackEnded`
+/// event is emitted only when the JS page itself ends historical playback (for example when the
+/// user taps "回到位置"), so recreating the web view can never look like a user action.
+final class MapBridge: NSObject, ObservableObject {
+    @Published private(set) var isReady = false
+    @Published private(set) var isFollowing = true
+    @Published private(set) var isSatellite = false
+    @Published private(set) var isLoadedTrack = false
+    @Published private(set) var mapError: String?
+
+    let loadedTrackEnded = PassthroughSubject<Void, Never>()
+
+    private weak var webView: WKWebView?
+    private var pendingCommands: [String] = []
+
+    func attach(_ webView: WKWebView) {
+        self.webView = webView
+        pendingCommands.removeAll()
+        // makeUIView runs inside a SwiftUI view update. Defer @Published resets to the next main
+        // run-loop turn so publishing never happens during that update.
+        DispatchQueue.main.async { [weak self, weak webView] in
+            guard let self, let webView, self.webView === webView else { return }
+            self.isReady = false
+            self.isFollowing = true
+            self.isSatellite = false
+            self.isLoadedTrack = false
+            self.mapError = nil
+        }
+    }
+
+    func detach() {
+        webView = nil
+        pendingCommands.removeAll()
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.webView == nil else { return }
+            self.isReady = false
+            self.isLoadedTrack = false
+            self.isFollowing = true
+            self.isSatellite = false
+        }
+    }
+
+    func reportMapError(_ message: String) {
+        mapError = message
+        isReady = false
+    }
+
+    // MARK: Native -> JS
+
+    func updateLive(_ fix: GnssFix) {
+        let gcj = CoordinateConverter.wgs84ToGcj02(latitude: fix.latitude, longitude: fix.longitude)
+        let heading: Any = fix.bearingDegrees ?? NSNull()
+        let accuracy: Any = fix.accuracyMeters ?? NSNull()
+        send(invoke("updateLive", [gcj.longitude, gcj.latitude, heading, accuracy, fix.bearingDegrees != nil]))
+    }
+
+    func clearMarker() {
+        send(invoke("clearMarker", []))
+    }
+
+    func setTrack(_ points: [GeoPoint]) {
+        send(invoke("setTrack", [pathArgument(points)]))
+    }
+
+    func showLoadedTrack(_ points: [GeoPoint]) {
+        send(invoke("showLoadedTrack", [pathArgument(points)]))
+    }
+
+    func setLoadedTrackProgress(index: Int) {
+        send(invoke("setLoadedTrackProgress", [index]))
+    }
+
+    func exitLoadedTrack() {
+        send(invoke("exitLoadedTrack", []))
+    }
+
+    func recenter() {
+        send(invoke("recenter", []))
+    }
+
+    func zoomIn() {
+        send(invoke("zoomIn", []))
+    }
+
+    func zoomOut() {
+        send(invoke("zoomOut", []))
+    }
+
+    func toggleMapType() {
+        send(invoke("toggleMapType", []))
+    }
+
+    /// Converts raw WGS84 points to GCJ-02 pairs `[longitude, latitude]` for AMap.
+    private func pathArgument(_ points: [GeoPoint]) -> [[Double]] {
+        points.compactMap { point in
+            guard point.isPlottable else { return nil }
+            let gcj = CoordinateConverter.wgs84ToGcj02(latitude: point.latitude, longitude: point.longitude)
+            guard gcj.longitude.isFinite, gcj.latitude.isFinite else { return nil }
+            return [gcj.longitude, gcj.latitude]
+        }
+    }
+
+    private func invoke(_ method: String, _ arguments: [Any]) -> String {
+        let encoded = arguments.map(encodeJSONValue).joined(separator: ",")
+        return "window.TujiMap&&window.TujiMap.\(method)(\(encoded))"
+    }
+
+    private func encodeJSONValue(_ value: Any) -> String {
+        guard JSONSerialization.isValidJSONObject([value]),
+              let data = try? JSONSerialization.data(withJSONObject: [value], options: []),
+              let text = String(data: data, encoding: .utf8) else {
+            return "null"
+        }
+        // JSONSerialization produced a one-element array; strip its outer brackets.
+        return String(text.dropFirst().dropLast())
+    }
+
+    private func send(_ javascript: String) {
+        guard let webView else { return }
+        guard isReady else {
+            pendingCommands.append(javascript)
+            // Keep a bounded queue if the map is offline for a long time; the newest live/track
+            // state matters most. Loading UI normally replays state when the page becomes ready.
+            if pendingCommands.count > 120 {
+                pendingCommands.removeFirst(pendingCommands.count - 120)
+            }
+            return
+        }
+        webView.evaluateJavaScript(javascript, completionHandler: nil)
+    }
+
+    private func flushPendingCommands() {
+        guard isReady, let webView else { return }
+        let commands = pendingCommands
+        pendingCommands.removeAll()
+        for command in commands {
+            webView.evaluateJavaScript(command, completionHandler: nil)
+        }
+    }
+
+    private func boolPayload(_ payload: Any?) -> Bool {
+        if let value = payload as? Bool { return value }
+        if let number = payload as? NSNumber { return number.boolValue }
+        return false
+    }
+}
+
+extension MapBridge: WKScriptMessageHandler {
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == "tuji",
+              let body = message.body as? [String: Any],
+              let type = body["type"] as? String else { return }
+        let payload = body["payload"]
+
+        switch type {
+        case "ready":
+            isReady = true
+            mapError = nil
+            isFollowing = true
+            isSatellite = false
+            isLoadedTrack = false
+            flushPendingCommands()
+        case "follow":
+            isFollowing = boolPayload(payload)
+        case "mapType":
+            isSatellite = boolPayload(payload)
+        case "loadedTrack":
+            let active = boolPayload(payload)
+            isLoadedTrack = active
+            if !active { loadedTrackEnded.send() }
+        case "error":
+            mapError = (payload as? String) ?? "地图加载失败"
+            isReady = false
+        default:
+            break
+        }
+    }
+}
