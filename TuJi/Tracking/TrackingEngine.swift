@@ -20,8 +20,9 @@ enum PermissionAlertKind: String, Identifiable, Equatable {
 
 /// Single source of truth for GNSS, IMU, TXT recording, file history, and historical playback.
 ///
-/// CoreLocation, CoreMotion and the timer all deliver on the main thread. Live UI fields are
-/// published as soon as data arrives; TXT rows are written on a separate cadence controlled by
+/// CoreLocation, CoreMotion and the timer all deliver on the main thread. Sensor callbacks keep the
+/// latest raw/attitude values at their native cadence; SwiftUI state is published at 10 Hz from the
+/// timer (and immediately on a new GNSS fix). TXT rows use a separate cadence controlled by
 /// `activeIntervalMillis`, with one immediate row when recording starts.
 final class TrackingEngine: NSObject, ObservableObject {
     // MARK: Published state used by SwiftUI
@@ -77,6 +78,9 @@ final class TrackingEngine: NSObject, ObservableObject {
     private var latestAccel: [Double]?
     private var latestGyro: [Double]?
     private var latestMag: [Double]?
+    private var latestAccelUptime = 0.0
+    private var latestGyroUptime = 0.0
+    private var latestMagUptime = 0.0
     private var declinationDegrees: Double?
 
     private var writer: GnssLogWriter?
@@ -84,6 +88,7 @@ final class TrackingEngine: NSObject, ObservableObject {
     private var recordStartUptime = 0.0
     private var nextLogUptime = 0.0
     private var lastLoadedSentIndex = -1
+    private var trackLoadGeneration = 0
     private var lastAcceptedLocationUptime = 0.0
     private var lastLocationRecoveryUptime = 0.0
 
@@ -91,7 +96,6 @@ final class TrackingEngine: NSObject, ObservableObject {
     private let trackMinimumDistanceMeters = 0.25
     // The map shows only the latest 10 fixes as a short visual tail; complete samples remain in TXT.
     private let maxTrackPoints = 10
-    private let maxImportBytes = 35_000_000
 
     init(mapBridge: MapBridge) {
         self.mapBridge = mapBridge
@@ -424,7 +428,9 @@ final class TrackingEngine: NSObject, ObservableObject {
                     Double(data.magneticField.y),
                     Double(data.magneticField.z),
                 ]
-                self.updateFallbackAttitude()
+                let now = self.systemUptime()
+                self.latestMagUptime = now
+                self.updateFallbackAttitude(nowUptime: now)
             }
         } else {
             fallbackMode = false
@@ -444,8 +450,10 @@ final class TrackingEngine: NSObject, ObservableObject {
                     -Double(data.acceleration.y) * 9.80665,
                     -Double(data.acceleration.z) * 9.80665,
                 ]
+                let now = self.systemUptime()
                 self.latestAccel = acceleration
-                if self.fallbackMode { self.updateFallbackAttitude() }
+                self.latestAccelUptime = now
+                if self.fallbackMode { self.updateFallbackAttitude(nowUptime: now) }
             }
         }
         if motionManager.isGyroAvailable {
@@ -456,6 +464,7 @@ final class TrackingEngine: NSObject, ObservableObject {
                     Double(data.rotationRate.y),
                     Double(data.rotationRate.z),
                 ]
+                self.latestGyroUptime = self.systemUptime()
             }
         }
     }
@@ -471,6 +480,9 @@ final class TrackingEngine: NSObject, ObservableObject {
         latestAccel = nil
         latestGyro = nil
         latestMag = nil
+        latestAccelUptime = 0.0
+        latestGyroUptime = 0.0
+        latestMagUptime = 0.0
         fallbackMode = false
         sensorSource = nil
     }
@@ -492,11 +504,18 @@ final class TrackingEngine: NSObject, ObservableObject {
         handleAttitudeUpdated(nowUptime: now)
     }
 
-    private func updateFallbackAttitude() {
+    private func updateFallbackAttitude(nowUptime: Double) {
         guard monitoring, fallbackMode, let accel = latestAccel, let mag = latestMag else { return }
+        let accelUptime = latestAccelUptime
+        let magUptime = latestMagUptime
+        guard accelUptime > 0.0, magUptime > 0.0 else { return }
+        let newestSourceUptime = max(accelUptime, magUptime)
+        let maxSkew = Double(imuSourceFreshWindowMillis) / 1_000.0
+        guard nowUptime >= accelUptime, nowUptime >= magUptime,
+              nowUptime - accelUptime <= maxSkew,
+              nowUptime - magUptime <= maxSkew else { return }
         // latestAccel already uses the Android sign convention (screen-up z ≈ +9.81 m/s²).
         guard let math = AttitudeCalculator.fromAccelMag(accel: accel, mag: mag) else { return }
-        let now = systemUptime()
         latestAttitude = Attitude(
             pitchDegrees: math.euler.pitchDegrees,
             rollDegrees: math.euler.rollDegrees,
@@ -504,9 +523,9 @@ final class TrackingEngine: NSObject, ObservableObject {
             quaternion: nil,
             source: .accelerometerMagnetometer,
             sensorAccuracy: 0,
-            elapsedUptimeSeconds: now
+            elapsedUptimeSeconds: newestSourceUptime
         )
-        handleAttitudeUpdated(nowUptime: now)
+        handleAttitudeUpdated(nowUptime: nowUptime)
     }
 
     private func handleAttitudeUpdated(nowUptime: Double) {
@@ -559,6 +578,8 @@ final class TrackingEngine: NSObject, ObservableObject {
             return false
         }
 
+        // A load that started before this recording must not later replace the live map with history.
+        cancelPendingTrackLoad()
         // A new recording always exits historical playback and returns to the live track.
         if loadedTrack != nil || mapBridge?.isLoadedTrack == true {
             discardLoadedTrack()
@@ -680,7 +701,9 @@ final class TrackingEngine: NSObject, ObservableObject {
     private func maybeAppendSampleIfDue(nowUptime: Double) {
         guard recording, nowUptime >= nextLogUptime else { return }
         if appendSample(nowUptime: nowUptime, nowEpoch: nowEpochMillis()) {
-            nextLogUptime = nowUptime + Double(activeIntervalMillis) / 1_000.0
+            // Re-read the clock AFTER the write. Using the pre-write timestamp made a slow append
+            // look overdue on the next tick and could trigger catch-up rows.
+            nextLogUptime = systemUptime() + Double(activeIntervalMillis) / 1_000.0
         }
     }
 
@@ -705,6 +728,8 @@ final class TrackingEngine: NSObject, ObservableObject {
         let attitude = latestAttitude
         let imuAge = attitude.map { ageMillis(now: nowUptime, then: $0.elapsedUptimeSeconds) }
         let imuIsValid = attitude != nil && imuAge != nil && imuAge! <= imuValidWindowMillis
+        let accelIsFresh = imuIsValid && isFresh(nowUptime: nowUptime, thenUptime: latestAccelUptime)
+        let gyroIsFresh = imuIsValid && isFresh(nowUptime: nowUptime, thenUptime: latestGyroUptime)
         let yawTrue = imuIsValid ? declinationDegrees.map {
             AttitudeCalculator.normalizeHeading(attitude!.yawMagneticDegrees + $0)
         } : nil
@@ -721,12 +746,12 @@ final class TrackingEngine: NSObject, ObservableObject {
             imuValid: imuIsValid,
             imuAgeMillis: imuAge,
             attitude: imuIsValid ? attitude : nil,
-            accelX: imuIsValid ? latestAccel?[safe: 0] : nil,
-            accelY: imuIsValid ? latestAccel?[safe: 1] : nil,
-            accelZ: imuIsValid ? latestAccel?[safe: 2] : nil,
-            gyroX: imuIsValid ? latestGyro?[safe: 0] : nil,
-            gyroY: imuIsValid ? latestGyro?[safe: 1] : nil,
-            gyroZ: imuIsValid ? latestGyro?[safe: 2] : nil,
+            accelX: accelIsFresh ? latestAccel?[safe: 0] : nil,
+            accelY: accelIsFresh ? latestAccel?[safe: 1] : nil,
+            accelZ: accelIsFresh ? latestAccel?[safe: 2] : nil,
+            gyroX: gyroIsFresh ? latestGyro?[safe: 0] : nil,
+            gyroY: gyroIsFresh ? latestGyro?[safe: 1] : nil,
+            gyroZ: gyroIsFresh ? latestGyro?[safe: 2] : nil,
             declinationDegrees: imuIsValid ? declinationDegrees : nil,
             yawTrueDegrees: yawTrue
         )
@@ -797,29 +822,25 @@ final class TrackingEngine: NSObject, ObservableObject {
     }
 
     private func loadTrack(url: URL, displayName: String, securityScoped: Bool) {
+        trackLoadGeneration += 1
+        let generation = trackLoadGeneration
         isLoadingTrack = true
-        let maxBytes = maxImportBytes
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let didAccess = securityScoped ? url.startAccessingSecurityScopedResource() : false
             defer {
                 if didAccess { url.stopAccessingSecurityScopedResource() }
             }
-            let result: TrackParseResult
-            do {
-                let values = try url.resourceValues(forKeys: [.fileSizeKey])
-                if let size = values.fileSize, size > maxBytes {
-                    result = .failure("文件过大，无法加载（文本上限约 30 MB）")
-                } else {
-                    let data = try Data(contentsOf: url)
-                    result = TrajectoryFileParser.parse(data: data)
-                }
-            } catch {
-                result = .failure("读取文件失败：\(error.localizedDescription)")
-            }
+            let result = TrajectoryFileParser.parse(url: url)
             DispatchQueue.main.async {
-                self?.finishLoadingTrack(result, fileName: displayName)
+                guard let self, generation == self.trackLoadGeneration else { return }
+                self.finishLoadingTrack(result, fileName: displayName)
             }
         }
+    }
+
+    private func cancelPendingTrackLoad() {
+        trackLoadGeneration += 1
+        isLoadingTrack = false
     }
 
     private func finishLoadingTrack(_ result: TrackParseResult, fileName: String) {
@@ -852,6 +873,7 @@ final class TrackingEngine: NSObject, ObservableObject {
     }
 
     func exitLoadedTrack() {
+        cancelPendingTrackLoad()
         discardLoadedTrack()
         mapBridge?.exitLoadedTrack()
     }
@@ -912,6 +934,12 @@ final class TrackingEngine: NSObject, ObservableObject {
     private func ageMillis(now: Double, then: Double) -> Int64 {
         max(0, Int64((now - then) * 1_000.0))
     }
+
+    private func isFresh(nowUptime: Double, thenUptime: Double) -> Bool {
+        guard thenUptime > 0.0 else { return false }
+        let age = nowUptime - thenUptime
+        return age >= 0.0 && age <= Double(imuValidWindowMillis) / 1_000.0
+    }
 }
 
 // MARK: - CLLocationManagerDelegate
@@ -924,13 +952,18 @@ extension TrackingEngine: CLLocationManagerDelegate {
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard monitoring else { return }
         let now = Date()
-        // CoreLocation may deliver a cached/batched location. Accept only fresh, valid fixes.
-        guard let location = locations.last(where: { candidate in
+        // CoreLocation may deliver a cached/batched/out-of-order list. Select the newest candidate
+        // that is actually fresh; accepting a cached fix as "received now" moved the map and trail
+        // backwards and made the validity window start at receipt instead of at the actual fix.
+        let candidates = locations.filter { candidate in
             let wallAge = now.timeIntervalSince(candidate.timestamp)
             let point = GeoPoint(latitude: candidate.coordinate.latitude, longitude: candidate.coordinate.longitude)
             return candidate.horizontalAccuracy >= 0 && point.isPlottable &&
-                wallAge >= -5.0 && wallAge <= 10.0
-        }) else { return }
+                wallAge >= -1.0 && wallAge <= Double(gnssValidWindowMillis) / 1_000.0
+        }
+        guard let location = candidates.max(by: { $0.timestamp < $1.timestamp }) else { return }
+        let fixTimeMillis = Int64((location.timestamp.timeIntervalSince1970 * 1_000.0).rounded())
+        if let previous = latestFix, fixTimeMillis <= previous.timeUtcMillis { return }
         accept(location)
     }
 
